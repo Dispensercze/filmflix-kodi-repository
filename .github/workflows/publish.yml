@@ -8,12 +8,17 @@ on:
       - ".github/workflows/publish.yml"
 permissions:
   contents: write
+concurrency:
+  group: filmflix-publish-main
+  cancel-in-progress: false
 jobs:
   publish:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -26,6 +31,5 @@ jobs:
           git add addons.xml addons.xml.md5 plugin.video.websharecinema repository.filmflix
           if ! git diff --cached --quiet; then
             git commit -m "Build Filmflix Kodi repository"
-            git pull --rebase origin main
-            git push
+            git push origin HEAD:main
           fi
