@@ -395,21 +395,29 @@ def show_quality_files(files, title, tmdb_id='', media_type='movie'):
         key=lambda x: int(x.get('size') or 0),
         reverse=True
     )[:5]
-    labels = [
-        '%s  [COLOR grey]%s[/COLOR]' % (
-            item.get('name') or title,
-            human_size(item.get('size'))
+    # A resolved stream must be returned from its own playable plugin URL.
+    # Calling play()/setResolvedUrl directly from this directory-listing
+    # invocation does not give Kodi a playable item to resolve. Add the
+    # selected files as playable entries instead; Kodi will invoke mode=play
+    # separately when the user clicks one.
+    for item in chosen_files:
+        name = item.get('name') or title
+        li = xbmcgui.ListItem(
+            label='%s  [COLOR grey]%s[/COLOR]' % (
+                name, human_size(item.get('size'))
+            )
         )
-        for item in chosen_files
-    ]
-    selected_file = xbmcgui.Dialog().select(
-        'Vyber soubor – ' + chosen_quality,
-        labels
-    )
-    if selected_file < 0:
-        return
-    chosen = chosen_files[selected_file]
-    play(chosen['ident'], chosen.get('name') or title, tmdb_id, media_type)
+        li.setInfo('video', {'title': name, 'mediatype': 'video'})
+        li.setArt({'thumb': item.get('img') or 'DefaultVideo.png'})
+        li.setProperty('IsPlayable', 'true')
+        xbmcplugin.addDirectoryItem(
+            HANDLE,
+            url_for(mode='play', ident=item['ident'], name=name,
+                    tmdb_id=tmdb_id, kind=media_type),
+            li,
+            False
+        )
+    xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     return True
 
 def series_cache_path(tmdb_id, title):
