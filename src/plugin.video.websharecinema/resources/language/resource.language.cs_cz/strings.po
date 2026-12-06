@@ -18,10 +18,6 @@ msgctxt "#30002"
 msgid "Webshare password"
 msgstr "Webshare heslo"
 
-msgctxt "#30006"
-msgid "Filmflix access PIN"
-msgstr "Přístupový PIN Filmflix (získáš od správce)"
-
 msgctxt "#30004"
 msgid "Filmflix account - email"
 msgstr "Filmflix účet – e-mail"
