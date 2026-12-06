@@ -36,6 +36,21 @@ def parse_episode_file(filename):
     return None
 
 
+def audio_languages_from_filename(filename):
+    """Infer explicit audio-language hints; this does not inspect media streams."""
+    value = _plain(filename)
+    words = set(re.sub(r'[^a-z0-9]+', ' ', value).split())
+    subtitle = bool(words.intersection({'sub', 'subs', 'subtitle', 'subtitles', 'titulky'}))
+    cz = any(marker in value for marker in (
+        'cz dabing', 'czech dub', 'cz audio', 'czech audio',
+        'cz dab', 'cesky dabing'
+    )) or (bool(words.intersection({'cz', 'cze', 'czech', 'cesky'})) and not subtitle)
+    en = any(marker in value for marker in (
+        'english audio', 'eng audio', 'en audio', 'english dub', 'eng dub'
+    )) or (bool(words.intersection({'en', 'eng', 'english'})) and not subtitle)
+    return (['cz'] if cz else []) + (['en'] if en else [])
+
+
 def quality_label(filename):
     value = _plain(filename)
     if re.search(r'(?<![a-z0-9])(2160p|4k|uhd)(?![a-z0-9])', value):
