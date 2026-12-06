@@ -49,3 +49,7 @@ msgstr "Vynutit HTTPS"
 msgctxt "#30022"
 msgid "Results per page"
 msgstr "Počet výsledků na stránku"
+
+msgctxt "#30023"
+msgid "Language filter"
+msgstr "Jazykový filtr"
