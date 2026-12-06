@@ -289,7 +289,7 @@ def file_language_info(filename):
     original = bool(words.intersection({'original', 'orig', 'originalni', 'originale'}))
     # "EN/ENG" is an explicit audio-language hint, but not proof of the movie's
     # original language; display it as English audio rather than "original".
-    english_audio = bool(words.intersection({'englishaudio', 'engaudio'})) or 'english audio' in value
+    english_audio = bool(words.intersection({'englishaudio', 'engaudio'})) or 'english audio' in value or bool(en_words and not subtitles_en)
     multi_audio = bool(words.intersection({'dual', 'multi', 'multiaudio'}))
     labels = []
     if audio_cz:
