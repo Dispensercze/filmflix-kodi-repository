@@ -242,7 +242,9 @@ def file_language_label(filename):
     words = set(value.split())
     labels = []
     # Czech audio / dubbing
-    if words.intersection({'cz', 'cze', 'cesky', 'czech', 'dabing', 'dubbing'}):
+    if (words.intersection({'dabing', 'dubbing', 'dubbed'}) or
+        any(token in value for token in ('cz audio', 'czech audio', 'cz dab', 'czech dub')) or
+        (words.intersection({'cz', 'cze', 'cesky', 'czech'}) and not any(token in value for token in ('cz titulky', 'czech subtitles', 'cze subs', 'cz sub', 'czsub', 'titulky cz')))):
         labels.append('CZ dabing')
     # Explicit Czech subtitle markers
     if any(token in value for token in ('cz titulky', 'czech subtitles', 'cze subs', 'cz sub', 'czsub', ' titulky cz')):
