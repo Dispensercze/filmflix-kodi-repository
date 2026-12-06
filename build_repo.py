@@ -11,7 +11,7 @@ addon_out = ROOT / ADDON_ID
 if addon_out.exists(): shutil.rmtree(addon_out)
 shutil.copytree(addon_src, addon_out)
 
-# Generate matching, minimal Filmflix art locally during the build.
+# Generate matching Filmflix artwork during the build.
 font_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
 font_path = next((p for p in font_candidates if Path(p).exists()), None)
 font = ImageFont.truetype(font_path, 72) if font_path else ImageFont.load_default()
@@ -35,7 +35,7 @@ with zipfile.ZipFile(addon_zip_path,"w",zipfile.ZIP_DEFLATED) as z:
             z.write(p, p.relative_to(ROOT).as_posix())
 
 addon_xml=(addon_out/"addon.xml").read_text(encoding="utf-8")
-addons_xml='<?xml version="1.0" encoding="UTF-8"?>\\n<addons>\\n'+addon_xml+'\\n</addons>\\n'
+addons_xml='<?xml version="1.0" encoding="UTF-8"?>\n<addons>\n'+addon_xml+'\n</addons>\n'
 (ROOT/"addons.xml").write_text(addons_xml,encoding="utf-8")
 (ROOT/"addons.xml.md5").write_text(hashlib.md5(addons_xml.encode("utf-8")).hexdigest(),encoding="ascii")
 
