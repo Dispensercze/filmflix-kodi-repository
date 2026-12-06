@@ -1,21 +1,16 @@
 # Filmflix Kodi Repository
 
-Official Kodi update feed for Filmflix, targeting Kodi 21.3 Omega.
+Oficiální aktualizační zdroj doplňku Filmflix pro Kodi 21.3 Omega.
 
-## One-ZIP installation
+## Instalace
 
-Install the single `Filmflix_Installer_Kodi_21.3_v0.2.4.zip` package from Kodi's **Install from zip file** menu. The Filmflix add-on includes an additional `xbmc.addon.repository` extension called **Filmflix Updates**, so Kodi registers the update feed as part of the same add-on installation. No separate repository ZIP is required.
+Nainstaluj instalační ZIP doplňku přes **Doplňky → Instalovat ze ZIP souboru**. Doplněk obsahuje také registraci aktualizačního zdroje **Filmflix Updates**, takže samostatný ZIP repozitáře není potřeba.
 
-## Feed
+## Aktuální verze
 
-- `addons.xml`
-- `addons.xml.md5`
-- Add-on ID: `plugin.video.websharecinema`
-- Current feed version: `0.2.4`
+- ID doplňku: `plugin.video.websharecinema`
+- Verze: `1.0.1`
+- Balíček: `plugin.video.websharecinema/plugin.video.websharecinema-1.0.1.zip`
+- Aktualizační metadata: `addons.xml` a `addons.xml.md5`
 
-Future updates must publish a new versioned ZIP at:
-`plugin.video.websharecinema/plugin.video.websharecinema-VERSION.zip`
-
-and update `addons.xml` and `addons.xml.md5` together.
-
-The current feed is configured, but a future package ZIP still needs to be published before Kodi can download a newer version.
+Balíčky a metadata se vytvářejí automaticky po změně zdrojových souborů ve složce `src/` nebo build skriptu. Publikování je serializované, aby souběžné běhy nekolidovaly při ukládání ZIP balíčků.
