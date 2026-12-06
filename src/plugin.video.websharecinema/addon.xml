@@ -13,6 +13,6 @@
     <summary lang="cs_CZ">Filmový katalog Filmflix s osobním přehráváním přes Webshare</summary>
     <description lang="cs_CZ">Filmový a seriálový katalog se sdílenými metadaty a osobním přehráváním přes Webshare.</description>
     <platform>all</platform><license>MIT</license><language>cs</language>
-    <assets><icon>resources/icon.png</icon><fanart>resources/fanart.jpg</fanart></assets>
+    <assets><icon>resources/icon.svg</icon><fanart>resources/fanart.svg</fanart></assets>
   </extension>
 </addon>
