@@ -47,9 +47,11 @@ class Supabase:
     def sign_up(self):
         return self._request('/auth/v1/signup', 'POST', {'email': self.email, 'password': self.password}, authenticated=False)
 
-    def catalog(self, media_type=None, limit=80):
-        query = '?select=*&order=release_date.desc.nullslast&limit=%d' % int(limit)
+    def catalog(self, media_type=None, limit=80, audio_filter=None):
+        query = '?select=*&webshare_available=eq.true&order=release_date.desc.nullslast&limit=%d' % int(limit)
         if media_type in ('movie', 'tv'): query += '&media_type=eq.' + media_type
+        if audio_filter in ('cz', 'en'):
+            query += '&webshare_languages=cs.%7B%s%%7D' % audio_filter
         return self._request('/rest/v1/catalog_titles' + query)
 
     def sync_tmdb(self, query, media_type):
