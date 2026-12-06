@@ -117,21 +117,7 @@ def genre_menu(media_type, audio_filter=None):
 def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
     try:
         items = Supabase().catalog(media_type, 100, audio_filter)
-        # TMDB also returns announced/upcoming titles. Keep the public catalogue
-        # limited to titles whose release/premiere date has arrived.
-        today = datetime.date.today()
-        released_items = []
-        for entry in items:
-            release_date = (entry.get('release_date') or '').strip()
-            if release_date:
-                try:
-                    if datetime.date.fromisoformat(release_date[:10]) > today:
-                        continue
-                except ValueError:
-                    # Do not hide an item solely because its date is malformed.
-                    pass
-            released_items.append(entry)
-        items = released_items
+        # Availability is verified against Webshare, so upcoming TMDB dates are not hidden.
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
