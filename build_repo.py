@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
-VERSION = "1.0.5"
+VERSION = "1.0.6"
 addon_src = SRC / ADDON_ID
 addon_out = ROOT / ADDON_ID
 if addon_out.exists():
