@@ -76,15 +76,10 @@ def tmdb_search(kind=None):
     query = keyboard('Název filmu nebo seriálu')
     if not query: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     media_type = kind or ('tv' if xbmcgui.Dialog().yesno('Typ obsahu', 'Hledáš seriál?') else 'movie')
-    api_key = ADDON.getSetting('tmdb_api_key').strip()
-    if not api_key:
-        xbmcgui.Dialog().ok('Filmflix', 'V nastavení doplňku chybí TMDB API klíč v3.')
-        ADDON.openSettings()
-        return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     try:
         api = cloud(True)
         if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-        result = api.sync_tmdb(api_key, query, media_type)
+        result = api.sync_tmdb(query, media_type)
         if result.get('error'): raise SupabaseError(result['error'])
         notify('Do společné knihovny přidáno/aktualizováno: %s' % result.get('count', 0))
         show_catalog(media_type, query)
