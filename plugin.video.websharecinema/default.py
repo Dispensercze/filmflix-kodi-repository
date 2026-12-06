@@ -236,31 +236,102 @@ def filter_catalog_by_webshare(items):
 
 
 
-def file_language_label(filename):
-    """Infer audio/subtitle labels only from explicit filename markers."""
+def file_language_info(filename):
+    """Infer language tags from explicit filename markers; never claim certainty."""
     value = normalize_filename(filename)
     words = set(value.split())
-    labels = []
-    # Czech audio / dubbing
-    if (words.intersection({'dabing', 'dubbing', 'dubbed'}) or
+    subtitles_cz = any(token in value for token in (
+        'cz titulky', 'czech subtitles', 'cze subs', 'cz sub',
+        'czsub', 'titulky cz', 'czech sub'
+    ))
+    subtitles_en = any(token in value for token in (
+        'en titulky', 'english subtitles', 'eng subs', 'en sub', 'eng sub'
+    ))
+    subtitles_any = subtitles_cz or subtitles_en or bool(
+        words.intersection({'sub', 'subs', 'subtitle', 'subtitles', 'titulky'})
+    )
+    audio_cz = (
+        bool(words.intersection({'dabing', 'dubbing', 'dubbed'})) or
         any(token in value for token in ('cz audio', 'czech audio', 'cz dab', 'czech dub')) or
-        (words.intersection({'cz', 'cze', 'cesky', 'czech'}) and not any(token in value for token in ('cz titulky', 'czech subtitles', 'cze subs', 'cz sub', 'czsub', 'titulky cz')))):
+        (bool(words.intersection({'cz', 'cze', 'cesky', 'czech'})) and not subtitles_cz)
+    )
+    original = bool(words.intersection({'original', 'orig', 'originalni', 'originale'}))
+    # "EN/ENG" is an explicit audio-language hint, but not proof of the movie's
+    # original language; display it as English audio rather than "original".
+    english_audio = bool(words.intersection({'englishaudio', 'engaudio'})) or 'english audio' in value
+    multi_audio = bool(words.intersection({'dual', 'multi', 'multiaudio'}))
+    labels = []
+    if audio_cz:
         labels.append('CZ dabing')
-    # Explicit Czech subtitle markers
-    if any(token in value for token in ('cz titulky', 'czech subtitles', 'cze subs', 'cz sub', 'czsub', ' titulky cz')):
+    if subtitles_cz:
         labels.append('CZ titulky')
-    # Explicit English subtitle markers
-    if any(token in value for token in ('en titulky', 'english subtitles', 'eng subs', 'en sub', 'eng sub')):
+    elif subtitles_en:
         labels.append('EN titulky')
-    # Other common subtitle indicators
-    if not any('titulky' in label or 'titulky' in value for label in labels) and words.intersection({'sub', 'subs', 'subtitle', 'subtitles', ' titulky'}):
+    elif subtitles_any:
         labels.append('Titulky (jazyk neuveden)')
-    # Original / dual audio tags
-    if words.intersection({'original', 'orig', 'originalni', 'originale'}):
+    if original:
         labels.append('Originální zvuk')
-    if words.intersection({'dual', 'multi', 'multiaudio'}):
+    elif english_audio:
+        labels.append('EN zvuk')
+    if multi_audio:
         labels.append('Více zvukových stop')
-    return ' • '.join(dict.fromkeys(labels)) if labels else 'Jazyk neuveden'
+    if not labels:
+        labels.append('Jazyk neuveden')
+    return {
+        'labels': labels,
+        'cz_dub': audio_cz,
+        'cz_sub': subtitles_cz,
+        'original': original,
+        'unknown': labels == ['Jazyk neuveden']
+    }
+
+
+def file_language_label(filename):
+    return ' • '.join(file_language_info(filename)['labels'])
+
+
+def language_filter_mode():
+    try:
+        return int(ADDON.getSetting('language_filter') or '0')
+    except (TypeError, ValueError):
+        return 0
+
+
+def language_sort_key(item):
+    info = file_language_info(item.get('name', ''))
+    # Preferred order: Czech dubbing, original with Czech subtitles,
+    # original audio, other known variants, then unknown.
+    if info['cz_dub']:
+        priority = 0
+    elif info['original'] and info['cz_sub']:
+        priority = 1
+    elif info['original']:
+        priority = 2
+    elif info['cz_sub']:
+        priority = 3
+    elif not info['unknown']:
+        priority = 4
+    else:
+        priority = 5
+    return (priority, -int(item.get('_score', 0)), -int(item.get('size') or 0))
+
+
+def filter_language_variants(items):
+    mode = language_filter_mode()
+    if mode == 0:
+        return items
+    filtered = []
+    for item in items:
+        info = file_language_info(item.get('name', ''))
+        if mode == 1 and info['cz_dub']:
+            filtered.append(item)
+        elif mode == 2 and info['cz_sub']:
+            filtered.append(item)
+        elif mode == 3 and info['original'] and info['cz_sub']:
+            filtered.append(item)
+        elif mode == 4 and info['original']:
+            filtered.append(item)
+    return filtered
 
 
 def availability(title, year='', tmdb_id='', media_type='movie', original_title=''):
@@ -288,7 +359,8 @@ def availability(title, year='', tmdb_id='', media_type='movie', original_title=
                 if previous is None or score > previous['_score']:
                     item['_score'] = score
                     found[ident] = item
-        ranked = sorted(found.values(), key=lambda x: (x['_score'], int(x.get('size') or 0)), reverse=True)
+        ranked = sorted(found.values(), key=language_sort_key)
+        ranked = filter_language_variants(ranked)
         ranked = ranked[:25]
         if not ranked:
             xbmcgui.Dialog().ok('Filmflix', 'Ve Webshare nebyl nalezen soubor s dostatečnou shodou názvu%s. Zkus později ruční vyhledávání.' % ((' a roku ' + year) if year else ''))
@@ -298,7 +370,6 @@ def availability(title, year='', tmdb_id='', media_type='movie', original_title=
             language = file_language_label(name)
             li = xbmcgui.ListItem(label='%s  [COLOR grey]%s • %s[/COLOR]' % (name, human_size(f['size']), language))
             li.setInfo('video', {'title': name, 'plot': 'Jazykové informace podle názvu souboru: %s' % language, 'mediatype': 'video'})
-            li.setInfo('video', {'title': name, 'mediatype': 'video'})
             li.setProperty('IsPlayable', 'true')
             li.setArt({'thumb': f['img'] or 'DefaultVideo.png', 'icon': 'DefaultVideo.png'})
             xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=f['ident'], name=name, tmdb_id=tmdb_id, kind=media_type), li, False)
