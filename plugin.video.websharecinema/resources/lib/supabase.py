@@ -48,11 +48,26 @@ class Supabase:
         return self._request('/auth/v1/signup', 'POST', {'email': self.email, 'password': self.password}, authenticated=False)
 
     def catalog(self, media_type=None, limit=80, audio_filter=None):
-        query = '?select=*&webshare_available=eq.true&order=release_date.desc.nullslast&limit=%d' % int(limit)
-        if media_type in ('movie', 'tv'): query += '&media_type=eq.' + media_type
-        if audio_filter in ('cz', 'en'):
-            query += '&webshare_languages=cs.%7B' + audio_filter + '%7D'
-        return self._request('/rest/v1/catalog_titles' + query)
+        requested = max(1, min(5000, int(limit)))
+        page_size = 1000
+        rows = []
+        while len(rows) < requested:
+            current = min(page_size, requested - len(rows))
+            offset = len(rows)
+            query = ('?select=*&webshare_available=eq.true'
+                     '&order=release_date.desc.nullslast,tmdb_id.desc'
+                     '&limit=%d&offset=%d') % (current, offset)
+            if media_type in ('movie', 'tv'):
+                query += '&media_type=eq.' + media_type
+            if audio_filter in ('cz', 'en'):
+                query += '&webshare_languages=cs.%7B' + audio_filter + '%7D'
+            page = self._request('/rest/v1/catalog_titles' + query)
+            if not isinstance(page, list):
+                raise SupabaseError('Katalog vrátil neočekávanou odpověď.')
+            rows.extend(page)
+            if len(page) < current:
+                break
+        return rows[:requested]
 
     def sync_tmdb(self, query, media_type):
         return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'search', 'query': query, 'media_type': media_type})
