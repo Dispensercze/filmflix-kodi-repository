@@ -61,7 +61,7 @@ GENRE_ALIASES = {
     'tv movie': 'Televizní film', 'thriller': 'Thriller',
     'war': 'Válečný', 'western': 'Western', 'reality': 'Reality',
     'news': 'Zpravodajství', 'talk': 'Talk show', 'soap': 'Mýdlová opera',
-    'vědeckofantastický': 'Sci-fi', 'akční': 'Akční',
+    'vedeckofantasticky': 'Sci-fi', 'akční': 'Akční',
     'dobrodružný': 'Dobrodružný', 'animovaný': 'Animovaný',
     'komedie': 'Komedie', 'krimi': 'Krimi', 'dokumentární': 'Dokumentární',
     'drama': 'Drama', 'rodinný': 'Rodinný', 'historický': 'Historický',
