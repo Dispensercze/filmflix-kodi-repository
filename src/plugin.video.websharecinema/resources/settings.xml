@@ -12,5 +12,6 @@
   <category label="30020">
     <setting id="force_https" type="bool" label="30021" default="true" />
     <setting id="page_size" type="number" label="30022" default="30" />
+    <setting id="language_filter" type="enum" label="30023" values="Všechny varianty|Pouze český dabing|Pouze české titulky|Originál + české titulky|Pouze originální zvuk" default="0" />
   </category>
 </settings>
