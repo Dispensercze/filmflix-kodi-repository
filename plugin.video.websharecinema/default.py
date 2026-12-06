@@ -379,30 +379,20 @@ def show_quality_files(files, title, tmdb_id='', media_type='movie'):
     order = ['4K UHD', '1080p Full HD', '720p HD', 'SD', 'Neurčeno']
     qualities = [value for value in order if value in groups]
     if len(qualities) > 1:
-        selected = xbmcgui.Dialog().select('Dostupná kvalita – ' + title, qualities)
+        quality_labels = ['[COLOR red]4K UHD[/COLOR]' if value == '4K UHD' else value
+                          for value in qualities]
+        selected = xbmcgui.Dialog().select('Dostupná kvalita – ' + title, quality_labels)
         if selected < 0:
             return
         chosen_quality = qualities[selected]
     else:
         chosen_quality = qualities[0]
+    # Prefer the largest file within the chosen quality; it is usually the
+    # highest-bitrate/best-sized encode. No redundant one-file/multi-file picker.
     chosen_files = sorted(groups[chosen_quality], key=lambda x: -int(x.get('size') or 0))
-    # If the selected quality has exactly one file, start playback immediately.
-    if len(chosen_files) == 1:
-        chosen = chosen_files[0]
-        play(chosen['ident'], chosen.get('name') or title, tmdb_id, media_type)
-        return True
-    for chosen in chosen_files:
-        name = chosen.get('name') or title
-        label = '%s  [COLOR grey]%s • %s[/COLOR]' % (
-            name, human_size(chosen.get('size')), file_language_label(name))
-        li = xbmcgui.ListItem(label=label)
-        li.setInfo('video', {'title': name, 'plot': 'Kvalita: %s. Jazyk je odhadnutý podle názvu souboru.' % chosen_quality,
-                             'mediatype': 'video'})
-        li.setProperty('IsPlayable', 'true')
-        li.setArt({'thumb': chosen.get('img') or 'DefaultVideo.png', 'icon': 'DefaultVideo.png'})
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=chosen['ident'],
-            name=name, tmdb_id=tmdb_id, kind=media_type), li, False)
-    return False
+    chosen = chosen_files[0]
+    play(chosen['ident'], chosen.get('name') or title, tmdb_id, media_type)
+    return True
 
 def series_cache_path(tmdb_id, title):
     profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
