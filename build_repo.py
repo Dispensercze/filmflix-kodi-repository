@@ -36,6 +36,12 @@ with zipfile.ZipFile(addon_zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         if p.is_file() and p != addon_zip_path:
             z.write(p, p.relative_to(ROOT).as_posix())
 
+repo_out = ROOT / "repository.filmflix"
+repo_out.mkdir(exist_ok=True)
+shutil.copy2(SRC / "repository.filmflix" / "addon.xml", repo_out / "addon.xml")
+with zipfile.ZipFile(repo_out / "repository.filmflix-1.0.0.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.write(repo_out / "addon.xml", "repository.filmflix/addon.xml")
+
 addon_xml = (addon_out / "addon.xml").read_text(encoding="utf-8")
 addon_xml = addon_xml.split("?>", 1)[1].strip()
 
@@ -45,9 +51,3 @@ repo_xml = repo_xml.split("?>", 1)[1].strip()
 addons_xml = '<?xml version="1.0" encoding="UTF-8"?>\n<addons>\n' + addon_xml + '\n' + repo_xml + '\n</addons>\n'
 (ROOT / "addons.xml").write_text(addons_xml, encoding="utf-8")
 (ROOT / "addons.xml.md5").write_text(hashlib.md5(addons_xml.encode("utf-8")).hexdigest(), encoding="ascii")
-
-repo_out = ROOT / "repository.filmflix"
-repo_out.mkdir(exist_ok=True)
-shutil.copy2(SRC / "repository.filmflix" / "addon.xml", repo_out / "addon.xml")
-with zipfile.ZipFile(repo_out / "repository.filmflix-1.0.0.zip", "w", zipfile.ZIP_DEFLATED) as z:
-    z.write(repo_out / "addon.xml", "repository.filmflix/addon.xml")
