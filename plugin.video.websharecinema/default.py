@@ -596,12 +596,22 @@ def show_season(season, title, tmdb_id=''):
         files.sort(key=lambda x: (int(x['_episode'][1]), -int(x.get('size') or 0)))
         grouped = {}
         for item in files: grouped.setdefault(int(item['_episode'][1]), []).append(item)
+        tmdb_episodes = {}
+        if tmdb_id:
+            try:
+                metadata = Supabase().episode_metadata(tmdb_id, season)
+                tmdb_episodes = {int(x.get('episode_number')): x for x in metadata.get('episodes', []) if x.get('episode_number')}
+            except Exception:
+                tmdb_episodes = {}
         for number, variants in sorted(grouped.items()):
             parsed = variants[0]['_episode']
-            episode_title = parsed[2] or 'Epizoda %02d' % number
+            meta = tmdb_episodes.get(number, {})
+            episode_title = meta.get('name') or parsed[2] or 'Epizoda %02d' % number
             label = 'S%02dE%02d – %s' % (int(season), number, episode_title)
+            air_date = meta.get('air_date') or ''
+            plot = meta.get('overview') or ''
             li = xbmcgui.ListItem(label=label)
-            li.setInfo('video', {'title': label, 'mediatype': 'episode', 'season': int(season), 'episode': number})
+            li.setInfo('video', {'title': label, 'plot': plot, 'premiered': air_date, 'mediatype': 'episode', 'season': int(season), 'episode': number})
             xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='episode_quality', season=season, episode=number, title=title, tmdb_id=tmdb_id), li, True)
         xbmcplugin.endOfDirectory(HANDLE)
     except Exception as exc:

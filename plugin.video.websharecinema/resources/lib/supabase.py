@@ -57,6 +57,11 @@ class Supabase:
     def sync_tmdb(self, query, media_type):
         return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'search', 'query': query, 'media_type': media_type})
 
+    def episode_metadata(self, tmdb_id, season):
+        return self._request('/functions/v1/catalog-sync', 'POST', {
+            'action': 'episode_metadata', 'tmdb_id': int(tmdb_id), 'season': int(season)
+        }, authenticated=False)
+
     def sync_catalog(self, pages=2):
         return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'sync', 'pages': int(pages)})
 
