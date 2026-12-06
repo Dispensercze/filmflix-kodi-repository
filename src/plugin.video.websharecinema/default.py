@@ -3,7 +3,7 @@ import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare import Webshare, WebshareError
 from resources.lib.supabase import Supabase, SupabaseError
-from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry
+from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename
 
 ADDON = xbmcaddon.Addon()
 HANDLE = int(sys.argv[1])
@@ -106,7 +106,7 @@ def display_title(entry):
 
 def genre_menu(media_type, audio_filter=None):
     try:
-        items = Supabase().catalog(media_type, 1000, audio_filter)
+        items = Supabase().catalog(media_type, 5000, audio_filter)
         names = sorted(set(canonical_genre(name) for entry in items
                            for name in genres_from_entry(entry)), key=lambda value: value.casefold())
         for name in names:
@@ -315,28 +315,7 @@ def file_language_info(filename):
 
 
 def audio_language_info(filename):
-    """Infer audio languages from clear filename hints; this is not stream inspection."""
-    value = normalize_filename(filename)
-    words = set(value.split())
-    has_subtitle_marker = bool(words.intersection({
-        'sub', 'subs', 'subtitle', 'subtitles', 'titulky'
-    }))
-    cz = (
-        any(marker in value for marker in (
-            'cz dabing', 'czech dub', 'cz audio', 'czech audio',
-            'cz dab', 'cesky dabing'
-        )) or
-        (bool(words.intersection({'cz', 'cze', 'czech', 'cesky'})) and not has_subtitle_marker)
-    )
-    en = (
-        any(marker in value for marker in (
-            'english audio', 'eng audio', 'en audio',
-            'english dub', 'eng dub'
-        )) or
-        (bool(words.intersection({'eng', 'english'})) and not has_subtitle_marker)
-    )
-    # Dual/multi audio is only useful for classification when a language is named too.
-    return {'languages': (['cz'] if cz else []) + (['en'] if en else [])}
+    return {'languages': audio_languages_from_filename(filename)}
 
 
 def file_language_label(filename):
@@ -456,7 +435,7 @@ def series_seasons(title, original_title='', tmdb_id='', audio_filter=''):
         if not found:
             xbmcgui.Dialog().ok('Filmflix', 'Nenašel jsem epizody s označením S01E03, 1x03 nebo podobným. Zkus ruční vyhledávání ve Webshare.')
             return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-        cache = {'tmdb_id': str(tmdb_id), 'title': title,
+        cache = {'tmdb_id': str(tmdb_id), 'title': title, 'original_title': original_title,
                  'fetched_at': datetime.datetime.now().timestamp(),
                  'files': list(found.values())}
         with open(series_cache_path(tmdb_id, title), 'w', encoding='utf-8') as stream:
@@ -467,7 +446,7 @@ def series_seasons(title, original_title='', tmdb_id='', audio_filter=''):
                             if int(x['_episode'][0]) == season))
             label = 'Speciály' if season == 0 else 'Řada %02d' % season
             folder('%s  (%d epizod)' % (label, count), 'season',
-                   season=season, title=title, tmdb_id=tmdb_id,
+                   season=season, title=title, original_title=original_title, tmdb_id=tmdb_id,
                    audio=audio_filter or '')
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
@@ -485,11 +464,11 @@ def load_series_cache(tmdb_id, title):
     except Exception:
         return None
 
-def show_season(season, title, tmdb_id='', audio_filter=''):
+def show_season(season, title, tmdb_id='', audio_filter='', original_title=''):
     try:
         cache = load_series_cache(tmdb_id, title)
         if not cache:
-            return series_seasons(title, '', tmdb_id, audio_filter)
+            return series_seasons(title, original_title or (cache or {}).get('original_title', ''), tmdb_id, audio_filter)
         files = [x for x in cache.get('files', [])
                  if x.get('_episode') and int(x['_episode'][0]) == int(season)]
         grouped = {}
@@ -661,7 +640,7 @@ def main():
     if mode == 'home': home()
     elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'))
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
-    elif mode == 'season': show_season(p.get('season', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''), p.get('audio', ''))
+    elif mode == 'season': show_season(p.get('season', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''), p.get('audio', ''), p.get('original_title', ''))
     elif mode == 'episode_quality': episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''), p.get('audio', ''))
     elif mode == 'ws_search': direct_search()
     elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
