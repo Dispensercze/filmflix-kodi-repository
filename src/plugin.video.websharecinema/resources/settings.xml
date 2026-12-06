@@ -8,7 +8,6 @@
     <setting id="cloud_password" type="text" label="30005" option="hidden" default="" />
   </category>
   <category label="30010">
-    <setting id="tmdb_api_key" type="text" label="30011" default="" />
     <setting id="language" type="text" label="30012" default="cs-CZ" />
   </category>
   <category label="30020">
