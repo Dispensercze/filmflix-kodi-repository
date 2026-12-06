@@ -268,13 +268,16 @@ def file_language_info(filename):
     """Infer language tags from explicit filename markers; never claim certainty."""
     value = normalize_filename(filename)
     words = set(value.split())
+    subtitle_words = words.intersection({'sub', 'subs', 'subtitle', 'subtitles', 'titulky'})
+    cz_words = words.intersection({'cz', 'cze', 'czech', 'cesky'})
+    en_words = words.intersection({'en', 'eng', 'english'})
     subtitles_cz = any(token in value for token in (
         'cz titulky', 'czech subtitles', 'cze subs', 'cz sub',
         'czsub', 'titulky cz', 'czech sub'
-    ))
+    )) or bool(cz_words and subtitle_words)
     subtitles_en = any(token in value for token in (
         'en titulky', 'english subtitles', 'eng subs', 'en sub', 'eng sub'
-    ))
+    )) or bool(en_words and subtitle_words)
     subtitles_any = subtitles_cz or subtitles_en or bool(
         words.intersection({'sub', 'subs', 'subtitle', 'subtitles', 'titulky'})
     )
