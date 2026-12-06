@@ -83,6 +83,19 @@ def tmdb_search(kind=None):
         xbmcgui.Dialog().ok('Filmflix', 'Chyba katalogu: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
+def display_title(entry):
+    # Prefer a readable Latin-script title when TMDB's localized title is
+    # returned in a script that the active Kodi skin/font cannot render.
+    title = (entry.get('title') or '').strip()
+    original = (entry.get('original_title') or '').strip()
+    def has_latin(value):
+        return any('LATIN' in unicodedata.name(ch, '') for ch in value if ch.isalpha())
+    if title and has_latin(title):
+        return title
+    if original and has_latin(original):
+        return original
+    return title or original or 'Bez názvu'
+
 def show_catalog(media_type=None, search=None):
     try:
         items = Supabase().catalog(media_type, 100)
@@ -105,7 +118,7 @@ def show_catalog(media_type=None, search=None):
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
         for movie in items:
-            title = movie.get('title') or 'Bez názvu'
+            title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
             label = '%s (%s)' % (title, year) if year else title
             li = xbmcgui.ListItem(label=label)
