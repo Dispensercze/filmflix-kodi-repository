@@ -116,7 +116,7 @@ def genre_menu(media_type, audio_filter=None):
 
 def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
     try:
-        items = Supabase().catalog(media_type, 100, audio_filter)
+        items = Supabase().catalog(media_type, 1000, audio_filter)
         # Availability is verified against Webshare, so upcoming TMDB dates are not hidden.
         if search:
             needle = search.casefold()
@@ -653,15 +653,8 @@ def availability(title, year='', tmdb_id='', media_type='movie', original_title=
         if not ranked:
             xbmcgui.Dialog().ok('Filmflix', 'Ve Webshare nebyl nalezen soubor s dostatečnou shodou názvu%s. Zkus později ruční vyhledávání.' % ((' a roku ' + year) if year else ''))
             return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-        for f in ranked:
-            name = f['name']
-            language = file_language_label(name)
-            li = xbmcgui.ListItem(label='%s  [COLOR grey]%s • %s[/COLOR]' % (name, human_size(f['size']), language))
-            li.setInfo('video', {'title': name, 'plot': 'Jazykové informace podle názvu souboru: %s' % language, 'mediatype': 'video'})
-            li.setProperty('IsPlayable', 'true')
-            li.setArt({'thumb': f['img'] or 'DefaultVideo.png', 'icon': 'DefaultVideo.png'})
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=f['ident'], name=name, tmdb_id=tmdb_id, kind=media_type), li, False)
-        xbmcplugin.endOfDirectory(HANDLE)
+        choose_and_play(ranked, title, tmdb_id, media_type)
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Vyhledání ve Webshare: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
@@ -737,13 +730,29 @@ def history():
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
 def main():
-    p = params(); mode = p.get('mode', 'home')
-    if mode == 'home': home()
-    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'))
-    elif mode == 'ws_search': direct_search()
-    elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''))
-    elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
-    elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-    else: home()
+    p = params()
+    mode = p.get('mode', 'home')
+    if mode == 'home':
+        home()
+    elif mode == 'catalog':
+        show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'))
+    elif mode == 'genres':
+        genre_menu(p.get('kind'), p.get('audio'))
+    elif mode == 'season':
+        show_season(p.get('season', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
+    elif mode == 'episode_quality':
+        episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
+    elif mode == 'ws_search':
+        direct_search()
+    elif mode == 'availability':
+        availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''),
+                     p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
+    elif mode == 'play':
+        play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
+    elif mode == 'settings':
+        ADDON.openSettings()
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+    else:
+        home()
 
 if __name__ == '__main__': main()
