@@ -387,10 +387,28 @@ def show_quality_files(files, title, tmdb_id='', media_type='movie'):
         chosen_quality = qualities[selected]
     else:
         chosen_quality = qualities[0]
-    # Prefer the largest file within the chosen quality; it is usually the
-    # highest-bitrate/best-sized encode. No redundant one-file/multi-file picker.
-    chosen_files = sorted(groups[chosen_quality], key=lambda x: -int(x.get('size') or 0))
-    chosen = chosen_files[0]
+    # Let the user choose from up to five largest files in the selected
+    # quality. Keep the actual file picker so a broken/undesired largest
+    # encode can be skipped manually.
+    chosen_files = sorted(
+        groups[chosen_quality],
+        key=lambda x: int(x.get('size') or 0),
+        reverse=True
+    )[:5]
+    labels = [
+        '%s  [COLOR grey]%s[/COLOR]' % (
+            item.get('name') or title,
+            human_size(item.get('size'))
+        )
+        for item in chosen_files
+    ]
+    selected_file = xbmcgui.Dialog().select(
+        'Vyber soubor – ' + chosen_quality,
+        labels
+    )
+    if selected_file < 0:
+        return
+    chosen = chosen_files[selected_file]
     play(chosen['ident'], chosen.get('name') or title, tmdb_id, media_type)
     return True
 
