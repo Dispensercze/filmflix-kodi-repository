@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08000b"/><stop offset=".48" stop-color="#020b20"/><stop offset="1" stop-color="#080014"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#ff3028"/><stop offset=".55" stop-color="#ed0011"/><stop offset="1" stop-color="#8f0019"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00d9ff"/><stop offset="1" stop-color="#0635a7"/></linearGradient>
+ <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e500b8"/><stop offset="1" stop-color="#4c00a8"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="20"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect width="768" height="768" fill="url(#bg)"/>
+<path d="M-80 80 Q180 -80 360 35 T820 -10 L820 190 Q560 300 350 170 T-80 310Z" fill="#ff210b" opacity=".8" filter="url(#glow)"/>
+<path d="M-80 80 Q180 -80 360 35 T820 -10" fill="none" stroke="#ff321d" stroke-width="42" opacity=".7"/>
+<path d="M-80 620 Q170 450 370 600 T850 490 L850 820 L-80 820Z" fill="url(#blue)" opacity=".8" filter="url(#glow)"/>
+<path d="M-60 730 Q190 540 380 680 T850 560" fill="none" stroke="#00cfff" stroke-width="34" opacity=".7" filter="url(#glow)"/>
+<path d="M530 -50 Q650 90 800 70 L800 330 Q650 280 550 190Z" fill="url(#purple)" opacity=".7" filter="url(#glow)"/>
+<path d="M-60 410 Q130 270 250 380 T520 390" fill="none" stroke="#e60087" stroke-width="22" opacity=".55" filter="url(#glow)"/>
+<g transform="translate(384 250)">
+ <path d="M-115 -110 L110 0 L-115 110Z" fill="none" stroke="#ff0718" stroke-width="22" stroke-linejoin="round"/>
+ <path d="M-55 -42 H48 L69 -17 H-55Z" fill="#fff"/>
+ <path d="M-55 -9 H69 V52 H-55Z" fill="#fff"/>
+ <path d="M-13 5 L30 22 L-13 41Z" fill="#10101a"/>
+ <path d="M-55 -42 L-35 -42 L-23 -17 L-43 -17Z M-15 -42 L5 -42 L17 -17 L-3 -17Z M25 -42 L45 -42 L57 -17 L37 -17Z" fill="#17131a"/>
+</g>
+<text x="384" y="505" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="94" font-weight="900" letter-spacing="-5" fill="#3c0008" opacity=".8" filter="url(#shadow)">FILMFLIX</text>
+<text x="384" y="495" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="94" font-weight="900" letter-spacing="-5" fill="url(#red)" stroke="#ff382c" stroke-width="1.5">FILMFLIX</text>
+<path d="M115 545 Q384 485 653 545" fill="none" stroke="#ff1827" stroke-width="5" opacity=".9"/>
+</svg>
