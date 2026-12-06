@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
-from resources.lib.webshare_broker import WebshareBroker, WebshareError
+from resources.lib.webshare import Webshare, WebshareError
 from resources.lib.supabase import Supabase, SupabaseError
 
 ADDON = xbmcaddon.Addon()
@@ -23,12 +23,15 @@ def cloud(required=True):
     return api
 
 def webshare():
-    pin = ADDON.getSetting('broker_pin').strip()
-    if not pin:
-        xbmcgui.Dialog().ok('Filmflix', 'Zadej přístupový PIN Filmflix, který získáš od správce knihovny.')
+    username = ADDON.getSetting('webshare_username').strip()
+    password = ADDON.getSetting('webshare_password')
+    if not username or not password:
+        xbmcgui.Dialog().ok('Filmflix', 'Nejprve zadej uživatelské jméno a heslo Webshare v Nastavení doplňku.')
         ADDON.openSettings()
         return None
-    return WebshareBroker(pin, ADDON.getSettingBool('force_https'))
+    api = Webshare(username, password, force_https=ADDON.getSettingBool('force_https'))
+    api.login()
+    return api
 
 
 def params():
