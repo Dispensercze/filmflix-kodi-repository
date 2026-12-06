@@ -385,7 +385,13 @@ def show_quality_files(files, title, tmdb_id='', media_type='movie'):
         chosen_quality = qualities[selected]
     else:
         chosen_quality = qualities[0]
-    for chosen in sorted(groups[chosen_quality], key=lambda x: -int(x.get('size') or 0)):
+    chosen_files = sorted(groups[chosen_quality], key=lambda x: -int(x.get('size') or 0))
+    # If the selected quality has exactly one file, start playback immediately.
+    if len(chosen_files) == 1:
+        chosen = chosen_files[0]
+        play(chosen['ident'], chosen.get('name') or title, tmdb_id, media_type)
+        return True
+    for chosen in chosen_files:
         name = chosen.get('name') or title
         label = '%s  [COLOR grey]%s • %s[/COLOR]' % (
             name, human_size(chosen.get('size')), file_language_label(name))
@@ -396,6 +402,7 @@ def show_quality_files(files, title, tmdb_id='', media_type='movie'):
         li.setArt({'thumb': chosen.get('img') or 'DefaultVideo.png', 'icon': 'DefaultVideo.png'})
         xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=chosen['ident'],
             name=name, tmdb_id=tmdb_id, kind=media_type), li, False)
+    return False
 
 def series_cache_path(tmdb_id, title):
     profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
@@ -518,8 +525,9 @@ def episode_quality(season, episode, title, tmdb_id='', audio_filter=''):
         if audio_filter:
             files = [x for x in files if audio_filter in
                      audio_language_info(x.get('name', '')).get('languages', [])]
-        show_quality_files(files, '%s S%02dE%02d' % (title, int(season), int(episode)),
-                           tmdb_id, 'tv')
+        if show_quality_files(files, '%s S%02dE%02d' % (title, int(season), int(episode)),
+                               tmdb_id, 'tv'):
+            return
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Výběr epizody: %s' % exc)
@@ -562,7 +570,8 @@ def availability(title, year='', tmdb_id='', media_type='movie',
         if audio_filter:
             ranked = [x for x in ranked if audio_filter in
                       audio_language_info(x.get('name', '')).get('languages', [])]
-        show_quality_files(ranked, title, tmdb_id, media_type)
+        if show_quality_files(ranked, title, tmdb_id, media_type):
+            return
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Vyhledání ve Webshare: %s' % exc)
