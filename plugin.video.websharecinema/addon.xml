@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.websharecinema" name="Filmflix" version="0.2.4" provider-name="Filmflix">
+<addon id="plugin.video.websharecinema" name="Filmflix" version="0.2.5" provider-name="Filmflix">
   <requires><import addon="xbmc.python" version="3.0.0" /></requires>
   <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
+  <extension point="xbmc.addon.repository" name="Filmflix Updates">
+    <dir>
+      <info compressed="false">https://raw.githubusercontent.com/Dispensercze/filmflix-kodi-repository/main/addons.xml</info>
+      <checksum>https://raw.githubusercontent.com/Dispensercze/filmflix-kodi-repository/main/addons.xml.md5</checksum>
+      <datadir zip="true">https://raw.githubusercontent.com/Dispensercze/filmflix-kodi-repository/main/</datadir>
+    </dir>
+  </extension>
   <extension point="xbmc.addon.metadata">
     <summary lang="cs_CZ">Filmový katalog Filmflix s osobním přehráváním přes Webshare</summary>
     <description lang="cs_CZ">Filmový a seriálový katalog se sdílenými metadaty, osobním účtem Webshare, oblíbenými a historií.</description>
