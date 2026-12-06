@@ -20,7 +20,7 @@ msgstr "Webshare heslo"
 
 msgctxt "#30003"
 msgid "Stay logged in to Webshare"
-msgstr "Webshare: zůstat přihlášen"
+msgstr "Webshare: automatické přihlášení (údaje se uloží v tomto Kodi)"
 
 msgctxt "#30004"
 msgid "Filmflix account - email"
