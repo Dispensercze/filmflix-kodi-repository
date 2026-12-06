@@ -59,13 +59,9 @@ def human_size(value):
 def home():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('Filmy – všechny jazyky', 'catalog', kind='movie')
-    folder('Filmy podle žánru', 'genres', kind='movie')
     folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
     folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
-    folder('Seriály – všechny jazyky', 'catalog', kind='tv')
-    folder('Seriály CZ – český dabing', 'catalog', kind='tv', audio='cz')
-    folder('Seriály EN – anglický zvuk', 'catalog', kind='tv', audio='en')
-    folder('Seriály podle žánru', 'genres', kind='tv')
+    folder('Seriály', 'catalog', kind='tv')
     folder('Vyhledat soubor ve Webshare', 'ws_search')
     folder('Nastavení', 'settings')
     xbmcplugin.endOfDirectory(HANDLE)
@@ -103,27 +99,27 @@ def display_title(entry):
         return original
     return title or original or 'Bez názvu'
 
-def genre_menu(media_type, audio_filter=None):
+def show_catalog(media_type=None, search=None, audio_filter=None):
     try:
-        items = Supabase().catalog(media_type, 1000, audio_filter)
-        genres = sorted(set(g for item in items for g in (item.get('genres') or []) if isinstance(g, str)), key=lambda x: x.casefold())
-        for genre in genres:
-            folder(genre, 'catalog', kind=media_type, audio=audio_filter or '', genre=genre)
-        xbmcplugin.endOfDirectory(HANDLE)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Žánry: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
-    try:
-        items = Supabase().catalog(media_type, 1000, audio_filter)
-        # Availability is verified against Webshare, so upcoming TMDB dates are not hidden.
+        items = Supabase().catalog(media_type, 100, audio_filter)
+        # TMDB also returns announced/upcoming titles. Keep the public catalogue
+        # limited to titles whose release/premiere date has arrived.
+        today = datetime.date.today()
+        released_items = []
+        for entry in items:
+            release_date = (entry.get('release_date') or '').strip()
+            if release_date:
+                try:
+                    if datetime.date.fromisoformat(release_date[:10]) > today:
+                        continue
+                except ValueError:
+                    # Do not hide an item solely because its date is malformed.
+                    pass
+            released_items.append(entry)
+        items = released_items
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
-        if genre:
-            items = [x for x in items if genre in (x.get('genres') or [])]
-        items.sort(key=lambda x: (x.get('release_date') or ''), reverse=True)
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
@@ -136,7 +132,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
             art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
             li.setArt({'thumb': art, 'poster': art, 'fanart': 'https://image.tmdb.org/t/p/w1280' + movie['backdrop_path'] if movie.get('backdrop_path') else art})
             li.setProperty('IsPlayable', 'false')
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title, original_title=movie.get('original_title') or '', year=year, audio=audio_filter or ''), li, True)
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title, original_title=movie.get('original_title') or '', year=year), li, True)
         xbmcplugin.endOfDirectory(HANDLE)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Katalog: %s' % exc)
@@ -379,52 +375,8 @@ def filter_language_variants(items):
     return filtered
 
 
-def quality_label(filename):
-    value = normalize_filename(filename)
-    if re.search(r'(?<![a-z0-9])(2160p|4k|uhd)(?![a-z0-9])', value): return '4K UHD'
-    if re.search(r'(?<![a-z0-9])1080p(?![a-z0-9])', value): return '1080p Full HD'
-    if re.search(r'(?<![a-z0-9])720p(?![a-z0-9])', value): return '720p HD'
-    if re.search(r'(?<![a-z0-9])(480p|576p|dvdrip|sd)(?![a-z0-9])', value): return 'SD'
-    return 'Neurčeno'
-
-def choose_and_play(files, title, tmdb_id='', media_type='movie'):
-    if not files:
-        xbmcgui.Dialog().ok('Filmflix', 'Pro tento titul nebyl nalezen žádný soubor.')
-        return
-    groups = {}
-    for item in files:
-        groups.setdefault(quality_label(item.get('name', '')), []).append(item)
-    order = ['4K UHD', '1080p Full HD', '720p HD', 'SD', 'Neurčeno']
-    qualities = [q for q in order if q in groups]
-    if len(qualities) == 1:
-        selected_quality = qualities[0]
-    else:
-        index = xbmcgui.Dialog().select('Vyber kvalitu – ' + title, qualities)
-        if index < 0: return
-        selected_quality = qualities[index]
-    variants = groups[selected_quality]
-    if len(variants) == 1:
-        selected = variants[0]
-    else:
-        labels = ['%s  •  %s' % (x.get('name', 'Soubor'), human_size(x.get('size'))) for x in variants]
-        index = xbmcgui.Dialog().select(selected_quality + ' – vyber soubor', labels)
-        if index < 0: return
-        selected = variants[index]
-    play(selected['ident'], selected.get('name') or title, tmdb_id, media_type)
-
-def parse_episode_file(filename):
-    patterns = [
-        r'(?i)(?:^|[ ._-])s(\d{1,2})[ ._-]*e(\d{1,3})(?:\b|[ ._-])',
-        r'(?i)(?:^|[ ._-])(\d{1,2})x(\d{1,3})(?:\b|[ ._-])',
-        r'(?i)season[ ._-]*(\d{1,2}).{0,12}episode[ ._-]*(\d{1,3})'
-    ]
-    for pattern in patterns:
-        match = re.search(pattern, filename)
-        if match:
-            season, episode = int(match.group(1)), int(match.group(2))
-            if season > 0 and episode > 0:
-                tail = filename[match.end():].strip(' ._-[]()')
-                tail = re.sub(r'\.(mkv|mp4|avi|m4v|mov|ts)
+def availability(title, year='', tmdb_id='', media_type='movie', original_title=''):
+    try:
         api = webshare()
         if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         page_size = max(10, min(100, int(ADDON.getSetting('page_size') or '30')))
@@ -450,11 +402,19 @@ def parse_episode_file(filename):
                     found[ident] = item
         ranked = sorted(found.values(), key=language_sort_key)
         ranked = filter_language_variants(ranked)
+        ranked = ranked[:25]
         if not ranked:
             xbmcgui.Dialog().ok('Filmflix', 'Ve Webshare nebyl nalezen soubor s dostatečnou shodou názvu%s. Zkus později ruční vyhledávání.' % ((' a roku ' + year) if year else ''))
             return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-        choose_and_play(ranked, title, tmdb_id, media_type)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
+        for f in ranked:
+            name = f['name']
+            language = file_language_label(name)
+            li = xbmcgui.ListItem(label='%s  [COLOR grey]%s • %s[/COLOR]' % (name, human_size(f['size']), language))
+            li.setInfo('video', {'title': name, 'plot': 'Jazykové informace podle názvu souboru: %s' % language, 'mediatype': 'video'})
+            li.setProperty('IsPlayable', 'true')
+            li.setArt({'thumb': f['img'] or 'DefaultVideo.png', 'icon': 'DefaultVideo.png'})
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=f['ident'], name=name, tmdb_id=tmdb_id, kind=media_type), li, False)
+        xbmcplugin.endOfDirectory(HANDLE)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Vyhledání ve Webshare: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
@@ -532,227 +492,11 @@ def history():
 def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
-    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'))
-    elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
-    elif mode == 'season': show_season(p.get('season', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
-    elif mode == 'episode_quality': episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
+    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'))
     elif mode == 'ws_search': direct_search()
-    elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
+    elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''))
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
     elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else: home()
-
-if __name__ == '__main__': main()
-, '', tail, flags=re.I)
-                return season, episode, tail
-    return None
-
-def series_seasons(title, original_title='', tmdb_id='', audio_filter=''):
-    try:
-        api = webshare()
-        if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-        page_size = max(30, min(100, int(ADDON.getSetting('page_size') or '30')))
-        candidates = [x for x in dict.fromkeys([title, original_title]) if x]
-        files = {}
-        for candidate in candidates:
-            for item in api.search(candidate, 0, page_size, 'recent'):
-                parsed = parse_episode_file(item.get('name', ''))
-                if parsed:
-                    languages = audio_language_info(item.get('name', '')).get('languages', [])
-                    if audio_filter and audio_filter not in languages:
-                        continue
-                    item['_episode'] = parsed
-                    files[item.get('ident')] = item
-        if not files:
-            xbmcgui.Dialog().ok('Filmflix', 'Nenašel jsem soubory s označením řady a epizody (např. S01E03 nebo 1x03).')
-            return xbmcplugin.endOfDirectory(HANDLE)
-        seasons = sorted(set(x['_episode'][0] for x in files.values()))
-        for season in seasons:
-            count = sum(1 for x in files.values() if x['_episode'][0] == season)
-            folder('Řada %02d  (%d epizod)' % (season, count), 'season', season=season, title=title, tmdb_id=tmdb_id)
-        profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
-        xbmcvfs.mkdirs(profile)
-        with open(os.path.join(profile, 'series_cache.json'), 'w', encoding='utf-8') as stream:
-            json.dump({'title': title, 'tmdb_id': tmdb_id, 'files': list(files.values())}, stream, ensure_ascii=False)
-        xbmcplugin.endOfDirectory(HANDLE)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Seriál: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def show_season(season, title, tmdb_id=''):
-    try:
-        profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
-        with open(os.path.join(profile, 'series_cache.json'), 'r', encoding='utf-8') as stream: cache = json.load(stream)
-        files = [x for x in cache.get('files', []) if x.get('_episode') and int(x['_episode'][0]) == int(season)]
-        files.sort(key=lambda x: (int(x['_episode'][1]), -int(x.get('size') or 0)))
-        grouped = {}
-        for item in files: grouped.setdefault(int(item['_episode'][1]), []).append(item)
-        tmdb_episodes = {}
-        if tmdb_id:
-            try:
-                metadata = Supabase().episode_metadata(tmdb_id, season)
-                tmdb_episodes = {int(x.get('episode_number')): x for x in metadata.get('episodes', []) if x.get('episode_number')}
-            except Exception:
-                tmdb_episodes = {}
-        for number, variants in sorted(grouped.items()):
-            parsed = variants[0]['_episode']
-            meta = tmdb_episodes.get(number, {})
-            episode_title = meta.get('name') or parsed[2] or 'Epizoda %02d' % number
-            label = 'S%02dE%02d – %s' % (int(season), number, episode_title)
-            air_date = meta.get('air_date') or ''
-            plot = meta.get('overview') or ''
-            li = xbmcgui.ListItem(label=label)
-            li.setInfo('video', {'title': label, 'plot': plot, 'premiered': air_date, 'mediatype': 'episode', 'season': int(season), 'episode': number})
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='episode_quality', season=season, episode=number, title=title, tmdb_id=tmdb_id), li, True)
-        xbmcplugin.endOfDirectory(HANDLE)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Epizody: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def episode_quality(season, episode, title, tmdb_id=''):
-    try:
-        profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
-        with open(os.path.join(profile, 'series_cache.json'), 'r', encoding='utf-8') as stream: cache = json.load(stream)
-        files = [x for x in cache.get('files', []) if x.get('_episode') and int(x['_episode'][0]) == int(season) and int(x['_episode'][1]) == int(episode)]
-        choose_and_play(files, '%s S%02dE%02d' % (title, int(season), int(episode)), tmdb_id, 'tv')
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Výběr epizody: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def availability(title, year='', tmdb_id='', media_type='movie', original_title='', audio_filter=''):
-    if media_type == 'tv':
-        return series_seasons(title, original_title, tmdb_id, audio_filter)
-    try:
-        api = webshare()
-        if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-        page_size = max(10, min(100, int(ADDON.getSetting('page_size') or '30')))
-        search_titles = []
-        for candidate in (title, original_title):
-            candidate = (candidate or '').strip()
-            if candidate and candidate.casefold() not in [x.casefold() for x in search_titles]:
-                search_titles.append(candidate)
-        found = {}
-        for candidate in search_titles:
-            query = candidate + (' ' + year if year else '')
-            results = api.search(query, 0, page_size, 'recent')
-            for item in results:
-                ident = item.get('ident')
-                if not ident:
-                    continue
-                score = title_match_score(item.get('name', ''), candidate, year)
-                if score <= 0:
-                    continue
-                previous = found.get(ident)
-                if previous is None or score > previous['_score']:
-                    item['_score'] = score
-                    found[ident] = item
-        ranked = sorted(found.values(), key=language_sort_key)
-        ranked = filter_language_variants(ranked)
-        ranked = ranked[:25]
-        if not ranked:
-            xbmcgui.Dialog().ok('Filmflix', 'Ve Webshare nebyl nalezen soubor s dostatečnou shodou názvu%s. Zkus později ruční vyhledávání.' % ((' a roku ' + year) if year else ''))
-            return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-        choose_and_play(ranked, title, tmdb_id, media_type)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Vyhledání ve Webshare: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def direct_search():
-    query = keyboard('Hledat soubor ve Webshare')
-    if not query: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-    try:
-        api = webshare()
-        if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-        results = api.search(query, 0, max(10, min(100, int(ADDON.getSetting('page_size') or '30'))), 'recent')
-        for f in results:
-            li = xbmcgui.ListItem(label='%s  [COLOR grey]%s[/COLOR]' % (f['name'], human_size(f['size'])))
-            li.setInfo('video', {'title': f['name'], 'mediatype': 'video'})
-            li.setProperty('IsPlayable', 'true')
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=f['ident'], name=f['name']), li, False)
-        xbmcplugin.endOfDirectory(HANDLE)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', str(exc))
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def play(ident, name, tmdb_id='', media_type='movie'):
-    try:
-        api = webshare()
-        if not api: return
-        link = api.file_link(ident)
-        if not link: raise WebshareError('Webshare neposkytlo streamovací odkaz.')
-        item = xbmcgui.ListItem(path=link)
-        item.setInfo('video', {'title': name, 'mediatype': 'video'})
-        xbmcplugin.setResolvedUrl(HANDLE, True, item)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
-        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
-
-def favorites():
-    try:
-        api = cloud(True)
-        if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-        rows = api.favorites()
-        all_titles = api.catalog(None, 1000)
-        by_key = {(str(x.get('tmdb_id')), x.get('media_type')): x for x in all_titles}
-        for fav in rows:
-            movie = by_key.get((str(fav.get('tmdb_id')), fav.get('media_type')))
-            if not movie: continue
-            title = movie.get('title') or 'Titul'
-            li = xbmcgui.ListItem(label=title)
-            li.setInfo('video', {'title': title, 'plot': movie.get('overview') or ''})
-            if movie.get('poster_path'): li.setArt({'thumb': 'https://image.tmdb.org/t/p/w500' + movie['poster_path']})
-            li.addContextMenuItems([('Odebrat z oblíbených', 'RunPlugin(%s)' % url_for(mode='remove_fav', tmdb_id=fav['tmdb_id'], kind=fav['media_type']))])
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', title=title, year=(movie.get('release_date') or '')[:4]), li, True)
-        xbmcplugin.endOfDirectory(HANDLE)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Oblíbené: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def history():
-    try:
-        api = cloud(True)
-        if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-        rows = api.history()
-        all_titles = api.catalog(None, 1000)
-        by_key = {(str(x.get('tmdb_id')), x.get('media_type')): x for x in all_titles}
-        for row in rows:
-            movie = by_key.get((str(row.get('tmdb_id')), row.get('media_type')))
-            if not movie: continue
-            title = movie.get('title') or 'Titul'
-            li = xbmcgui.ListItem(label=title)
-            li.setInfo('video', {'title': title, 'plot': movie.get('overview') or ''})
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', title=title), li, True)
-        xbmcplugin.endOfDirectory(HANDLE)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Historie: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
-def main():
-    p = params()
-    mode = p.get('mode', 'home')
-    if mode == 'home':
-        home()
-    elif mode == 'catalog':
-        show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'))
-    elif mode == 'genres':
-        genre_menu(p.get('kind'), p.get('audio'))
-    elif mode == 'season':
-        show_season(p.get('season', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
-    elif mode == 'episode_quality':
-        episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
-    elif mode == 'ws_search':
-        direct_search()
-    elif mode == 'availability':
-        availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''),
-                     p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
-    elif mode == 'play':
-        play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
-    elif mode == 'settings':
-        ADDON.openSettings()
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-    else:
-        home()
 
 if __name__ == '__main__': main()
