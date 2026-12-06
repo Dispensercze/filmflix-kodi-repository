@@ -6,7 +6,7 @@ LIB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
     'src', 'plugin.video.websharecinema', 'resources', 'lib'))
 sys.path.insert(0, LIB)
 
-from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry
+from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename
 
 
 class CatalogHelpersTest(unittest.TestCase):
@@ -35,6 +35,11 @@ class CatalogHelpersTest(unittest.TestCase):
 
     def test_genre_json_array(self):
         self.assertEqual(genres_from_entry({'genres': ['Akční', 'Drama']}), ['Akční', 'Drama'])
+
+    def test_audio_language_and_subtitles_are_distinguished(self):
+        self.assertEqual(audio_languages_from_filename('Movie.CZ.EN.1080p.mkv'), ['cz', 'en'])
+        self.assertEqual(audio_languages_from_filename('Movie.CZ.titulky.1080p.mkv'), [])
+        self.assertEqual(audio_languages_from_filename('Movie.English.Audio.mkv'), ['en'])
 
 
 if __name__ == '__main__':
