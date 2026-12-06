@@ -101,7 +101,7 @@ def display_title(entry):
 
 def show_catalog(media_type=None, search=None, audio_filter=None):
     try:
-        items = Supabase().catalog(media_type, 100)
+        items = Supabase().catalog(media_type, 100, audio_filter)
         # TMDB also returns announced/upcoming titles. Keep the public catalogue
         # limited to titles whose release/premiere date has arrived.
         today = datetime.date.today()
@@ -120,7 +120,6 @@ def show_catalog(media_type=None, search=None, audio_filter=None):
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
-        items = filter_catalog_by_webshare(items, audio_filter)
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
