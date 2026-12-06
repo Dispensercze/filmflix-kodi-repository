@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings>
+  <category label="32000">
+    <setting id="username" type="text" label="32001" default="" />
+    <setting id="password" type="text" label="32002" option="hidden" default="" />
+    <setting id="keep_logged_in" type="bool" label="32003" default="true" />
+    <setting id="cloud_email" type="text" label="32004" default="" />
+    <setting id="cloud_password" type="text" label="32005" option="hidden" default="" />
+  </category>
+  <category label="32010">
+    <setting id="tmdb_api_key" type="text" label="32011" default="" />
+    <setting id="language" type="text" label="32012" default="cs-CZ" />
+  </category>
+  <category label="32020">
+    <setting id="force_https" type="bool" label="32021" default="true" />
+    <setting id="page_size" type="number" label="32022" default="30" />
+  </category>
+</settings>
