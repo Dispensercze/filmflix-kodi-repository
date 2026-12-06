@@ -1,0 +1,55 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Filmflix\\n"
+"MIME-Version: 1.0\\n"
+"Content-Type: text/plain; charset=UTF-8\\n"
+"Content-Transfer-Encoding: 8bit\\n"
+"Language: en_GB\\n"
+
+msgctxt "#30000"
+msgid "Accounts"
+msgstr "Accounts"
+
+msgctxt "#30001"
+msgid "Webshare username / email"
+msgstr "Webshare username / email"
+
+msgctxt "#30002"
+msgid "Webshare password"
+msgstr "Webshare password"
+
+msgctxt "#30003"
+msgid "Stay logged in to Webshare"
+msgstr "Stay logged in to Webshare"
+
+msgctxt "#30004"
+msgid "Filmflix account - email"
+msgstr "Filmflix account - email"
+
+msgctxt "#30005"
+msgid "Filmflix account - password"
+msgstr "Filmflix account - password"
+
+msgctxt "#30010"
+msgid "Catalog and metadata"
+msgstr "Catalog and metadata"
+
+msgctxt "#30011"
+msgid "TMDB API key v3"
+msgstr "TMDB API key v3"
+
+msgctxt "#30012"
+msgid "Metadata language"
+msgstr "Metadata language"
+
+msgctxt "#30020"
+msgid "Playback"
+msgstr "Playback"
+
+msgctxt "#30021"
+msgid "Force HTTPS"
+msgstr "Force HTTPS"
+
+msgctxt "#30022"
+msgid "Results per page"
+msgstr "Results per page"
