@@ -1,0 +1,46 @@
+import os
+import sys
+import unittest
+
+LIB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
+    'src', 'plugin.video.websharecinema', 'resources', 'lib'))
+sys.path.insert(0, LIB)
+
+from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename
+
+
+class CatalogHelpersTest(unittest.TestCase):
+    def test_sxxexx(self):
+        self.assertEqual(parse_episode_file('Example.Show.S01E03.Title.1080p.mkv')[:2], (1, 3))
+
+    def test_x_format(self):
+        self.assertEqual(parse_episode_file('Example.Show.2x11.Title.720p.mkv')[:2], (2, 11))
+
+    def test_season_episode_words(self):
+        self.assertEqual(parse_episode_file('Show Season 3 Episode 8.mkv')[:2], (3, 8))
+
+    def test_czech_season_episode(self):
+        self.assertEqual(parse_episode_file('Seriál 1. řada 4. díl.mkv')[:2], (1, 4))
+
+    def test_quality_priority(self):
+        self.assertEqual(quality_label('Movie.2160p.WEB-DL.mkv'), '4K UHD')
+        self.assertEqual(quality_label('Movie.1080p.BluRay.mkv'), '1080p Full HD')
+        self.assertEqual(quality_label('Movie.720p.mkv'), '720p HD')
+        self.assertEqual(quality_label('Movie.avi'), 'Neurčeno')
+
+    def test_genre_aliases(self):
+        self.assertEqual(canonical_genre('Science Fiction'), 'Sci-fi')
+        self.assertEqual(canonical_genre('Vědeckofantastický'), 'Sci-fi')
+        self.assertEqual(canonical_genre('Comedy'), 'Komedie')
+
+    def test_genre_json_array(self):
+        self.assertEqual(genres_from_entry({'genres': ['Akční', 'Drama']}), ['Akční', 'Drama'])
+
+    def test_audio_language_and_subtitles_are_distinguished(self):
+        self.assertEqual(audio_languages_from_filename('Movie.CZ.EN.1080p.mkv'), ['cz', 'en'])
+        self.assertEqual(audio_languages_from_filename('Movie.CZ.titulky.1080p.mkv'), [])
+        self.assertEqual(audio_languages_from_filename('Movie.English.Audio.mkv'), ['en'])
+
+
+if __name__ == '__main__':
+    unittest.main()

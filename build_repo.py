@@ -1,16 +1,22 @@
 from pathlib import Path
-import shutil, zipfile, hashlib
+import compileall, shutil, zipfile, hashlib, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
-VERSION = "1.7.1"
+VERSION = "1.8.0"
 addon_src = SRC / ADDON_ID
 addon_out = ROOT / ADDON_ID
 if addon_out.exists():
     shutil.rmtree(addon_out)
 shutil.copytree(addon_src, addon_out)
+
+# Fail the release if Python syntax checks or helper unit tests fail.
+if not compileall.compile_dir(addon_out, quiet=1, force=True):
+    raise SystemExit('Python compilation failed')
+subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'],
+               cwd=ROOT, check=True)
 
 font_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
 font_path = next((p for p in font_candidates if Path(p).exists()), None)
