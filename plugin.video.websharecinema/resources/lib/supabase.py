@@ -55,6 +55,9 @@ class Supabase:
     def sync_tmdb(self, query, media_type):
         return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'search', 'query': query, 'media_type': media_type})
 
+    def sync_catalog(self, pages=2):
+        return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'sync', 'pages': int(pages)})
+
     def favorites(self):
         return self._request('/rest/v1/user_favorites?select=*&order=created_at.desc')
 
