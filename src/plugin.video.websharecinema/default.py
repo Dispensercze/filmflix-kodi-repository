@@ -118,6 +118,7 @@ def show_catalog(media_type=None, search=None):
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
+        items = filter_catalog_by_webshare(items)
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
@@ -171,6 +172,68 @@ def title_match_score(filename, title, year=''):
     if re.search(r'\b(2160p|4k|1080p|720p|bluray|blu ray|web dl|webrip|hdtv)\b', name):
         score += 3
     return score
+
+
+def filter_catalog_by_webshare(items):
+    """Return only catalogue entries with a matching file on Webshare.
+    Availability is cached locally for 24 hours to avoid repeated API searches.
+    """
+    if not items:
+        return items
+    api = webshare()
+    if not api:
+        raise WebshareError('Přihlášení k Webshare je nutné pro ověření dostupnosti.')
+    profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
+    xbmcvfs.mkdirs(profile)
+    cache_path = os.path.join(profile, 'availability_cache.json')
+    try:
+        with open(cache_path, 'r', encoding='utf-8') as stream:
+            cache = json.load(stream)
+        if not isinstance(cache, dict):
+            cache = {}
+    except Exception:
+        cache = {}
+    now = datetime.datetime.now().timestamp()
+    valid_for = 24 * 60 * 60
+    visible = []
+    progress = xbmcgui.DialogProgress()
+    progress.create('Filmflix', 'Ověřuji dostupnost ve Webshare…')
+    try:
+        total = len(items)
+        for index, entry in enumerate(items):
+            title = display_title(entry)
+            year = (entry.get('release_date') or '')[:4]
+            key = '%s:%s' % (entry.get('media_type', 'movie'), entry.get('tmdb_id', ''))
+            cached = cache.get(key)
+            available = None
+            if isinstance(cached, dict) and now - float(cached.get('checked_at', 0)) < valid_for:
+                available = bool(cached.get('available'))
+            else:
+                candidates = []
+                for value in (title, entry.get('original_title') or ''):
+                    value = (value or '').strip()
+                    if value and value.casefold() not in [x.casefold() for x in candidates]:
+                        candidates.append(value)
+                available = False
+                for candidate in candidates:
+                    query = candidate + (' ' + year if year else '')
+                    results = api.search(query, 0, 10, 'recent')
+                    if any(title_match_score(item.get('name', ''), candidate, year) > 0 for item in results):
+                        available = True
+                        break
+                cache[key] = {'available': available, 'checked_at': now}
+            if available:
+                visible.append(entry)
+            percent = int((index + 1) * 100 / total)
+            progress.update(percent, 'Ověřuji: %s (%d/%d)' % (title, index + 1, total))
+            if progress.iscanceled():
+                raise WebshareError('Ověřování dostupnosti bylo přerušeno.')
+        with open(cache_path, 'w', encoding='utf-8') as stream:
+            json.dump(cache, stream, ensure_ascii=False)
+    finally:
+        progress.close()
+    return visible
+
 
 def availability(title, year='', tmdb_id='', media_type='movie', original_title=''):
     try:
