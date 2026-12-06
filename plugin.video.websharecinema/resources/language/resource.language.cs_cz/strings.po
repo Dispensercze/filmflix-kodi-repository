@@ -1,0 +1,53 @@
+msgid ""
+msgstr ""
+"Language: cs_CZ\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+msgctxt "#32000"
+msgid "Účty"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Webshare uživatelské jméno / e-mail"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Webshare heslo"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Webshare: zůstat přihlášen"
+msgstr ""
+
+msgctxt "#32004"
+msgid "Filmflix účet – e-mail"
+msgstr ""
+
+msgctxt "#32005"
+msgid "Filmflix účet – heslo"
+msgstr ""
+
+msgctxt "#32010"
+msgid "Katalog a metadata"
+msgstr ""
+
+msgctxt "#32011"
+msgid "TMDB API klíč v3"
+msgstr ""
+
+msgctxt "#32012"
+msgid "Jazyk metadat"
+msgstr ""
+
+msgctxt "#32020"
+msgid "Přehrávání"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Vynutit HTTPS"
+msgstr ""
+
+msgctxt "#32022"
+msgid "Počet výsledků na stránku"
+msgstr ""
