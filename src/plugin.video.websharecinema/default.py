@@ -118,7 +118,7 @@ def genre_menu(media_type, audio_filter=None):
 
 def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
     try:
-        items = Supabase().catalog(media_type, 1000, audio_filter)
+        items = Supabase().catalog(media_type, 5000, audio_filter)
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()
