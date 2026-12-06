@@ -51,7 +51,7 @@ class Supabase:
         query = '?select=*&webshare_available=eq.true&order=release_date.desc.nullslast&limit=%d' % int(limit)
         if media_type in ('movie', 'tv'): query += '&media_type=eq.' + media_type
         if audio_filter in ('cz', 'en'):
-            query += '&webshare_languages=cs.%7B%s%%7D' % audio_filter
+            query += '&webshare_languages=cs.%7B' + audio_filter + '%7D'
         return self._request('/rest/v1/catalog_titles' + query)
 
     def sync_tmdb(self, query, media_type):
