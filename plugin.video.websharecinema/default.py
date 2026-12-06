@@ -235,6 +235,34 @@ def filter_catalog_by_webshare(items):
     return visible
 
 
+
+def file_language_label(filename):
+    """Infer audio/subtitle labels only from explicit filename markers."""
+    value = normalize_filename(filename)
+    words = set(value.split())
+    labels = []
+    # Czech audio / dubbing
+    if (words.intersection({'dabing', 'dubbing', 'dubbed'}) or
+        any(token in value for token in ('cz audio', 'czech audio', 'cz dab', 'czech dub')) or
+        (words.intersection({'cz', 'cze', 'cesky', 'czech'}) and not any(token in value for token in ('cz titulky', 'czech subtitles', 'cze subs', 'cz sub', 'czsub', 'titulky cz')))):
+        labels.append('CZ dabing')
+    # Explicit Czech subtitle markers
+    if any(token in value for token in ('cz titulky', 'czech subtitles', 'cze subs', 'cz sub', 'czsub', ' titulky cz')):
+        labels.append('CZ titulky')
+    # Explicit English subtitle markers
+    if any(token in value for token in ('en titulky', 'english subtitles', 'eng subs', 'en sub', 'eng sub')):
+        labels.append('EN titulky')
+    # Other common subtitle indicators
+    if not any('titulky' in label or 'titulky' in value for label in labels) and words.intersection({'sub', 'subs', 'subtitle', 'subtitles', ' titulky'}):
+        labels.append('Titulky (jazyk neuveden)')
+    # Original / dual audio tags
+    if words.intersection({'original', 'orig', 'originalni', 'originale'}):
+        labels.append('Originální zvuk')
+    if words.intersection({'dual', 'multi', 'multiaudio'}):
+        labels.append('Více zvukových stop')
+    return ' • '.join(dict.fromkeys(labels)) if labels else 'Jazyk neuveden'
+
+
 def availability(title, year='', tmdb_id='', media_type='movie', original_title=''):
     try:
         api = webshare()
@@ -267,7 +295,9 @@ def availability(title, year='', tmdb_id='', media_type='movie', original_title=
             return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
         for f in ranked:
             name = f['name']
-            li = xbmcgui.ListItem(label='%s  [COLOR grey]%s[/COLOR]' % (name, human_size(f['size'])))
+            language = file_language_label(name)
+            li = xbmcgui.ListItem(label='%s  [COLOR grey]%s • %s[/COLOR]' % (name, human_size(f['size']), language))
+            li.setInfo('video', {'title': name, 'plot': 'Jazykové informace podle názvu souboru: %s' % language, 'mediatype': 'video'})
             li.setInfo('video', {'title': name, 'mediatype': 'video'})
             li.setProperty('IsPlayable', 'true')
             li.setArt({'thumb': f['img'] or 'DefaultVideo.png', 'icon': 'DefaultVideo.png'})
