@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <settings>
   <category label="30000">
-    <setting id="username" type="text" label="30001" default="" />
-    <setting id="password" type="text" label="30002" option="hidden" default="" />
-    <setting id="keep_logged_in" type="bool" label="30003" default="true" />
+    <setting id="broker_pin" type="text" label="30006" option="hidden" default="" />
+    <setting id="cloud_email" type="text" label="30004" default="" />
+    <setting id="cloud_password" type="text" label="30005" option="hidden" default="" />
   </category>
   <category label="30010">
     <setting id="language" type="text" label="30012" default="cs-CZ" />
