@@ -59,6 +59,7 @@ def home():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('Filmy', 'catalog', kind='movie')
     folder('Seriály', 'catalog', kind='tv')
+    folder('Aktualizovat společný katalog', 'sync_catalog')
     folder('Vyhledávání ve společné knihovně', 'tmdb_search')
     folder('Vyhledat soubor ve Webshare', 'ws_search')
     folder('Registrace Filmflix účtu', 'register')
@@ -216,6 +217,16 @@ def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
     elif mode == 'catalog': show_catalog(p.get('kind'))
+    elif mode == 'sync_catalog':
+        try:
+            api = cloud(True)
+            if api:
+                result = api.sync_catalog(2)
+                if result.get('error'): raise SupabaseError(result['error'])
+                notify('Katalog aktualizován: %s položek' % result.get('upserted', 0))
+        except Exception as exc:
+            xbmcgui.Dialog().ok('Filmflix', 'Aktualizace katalogu: %s' % exc)
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     elif mode == 'tmdb_search': tmdb_search(p.get('kind'))
     elif mode == 'ws_search': direct_search()
     elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'))
