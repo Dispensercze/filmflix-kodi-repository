@@ -58,7 +58,9 @@ def human_size(value):
 
 def home():
     xbmcplugin.setContent(HANDLE, 'videos')
-    folder('Filmy', 'catalog', kind='movie')
+    folder('Filmy – všechny jazyky', 'catalog', kind='movie')
+    folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
+    folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
     folder('Seriály', 'catalog', kind='tv')
     folder('Vyhledat soubor ve Webshare', 'ws_search')
     folder('Nastavení', 'settings')
@@ -97,7 +99,7 @@ def display_title(entry):
         return original
     return title or original or 'Bez názvu'
 
-def show_catalog(media_type=None, search=None):
+def show_catalog(media_type=None, search=None, audio_filter=None):
     try:
         items = Supabase().catalog(media_type, 100)
         # TMDB also returns announced/upcoming titles. Keep the public catalogue
@@ -118,7 +120,7 @@ def show_catalog(media_type=None, search=None):
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
-        items = filter_catalog_by_webshare(items)
+        items = filter_catalog_by_webshare(items, audio_filter)
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
@@ -174,9 +176,9 @@ def title_match_score(filename, title, year=''):
     return score
 
 
-def filter_catalog_by_webshare(items):
-    """Return only catalogue entries with a matching file on Webshare.
-    Availability is cached locally for 24 hours to avoid repeated API searches.
+def filter_catalog_by_webshare(items, audio_filter=None):
+    """Show titles available on Webshare and optionally matching an audio language.
+    Language is inferred from filenames, not verified from media streams.
     """
     if not items:
         return items
@@ -197,7 +199,7 @@ def filter_catalog_by_webshare(items):
     valid_for = 24 * 60 * 60
     visible = []
     progress = xbmcgui.DialogProgress()
-    progress.create('Filmflix', 'Ověřuji dostupnost ve Webshare…')
+    progress.create('Filmflix', 'Ověřuji dostupnost a jazyk ve Webshare…')
     try:
         total = len(items)
         for index, entry in enumerate(items):
@@ -205,24 +207,39 @@ def filter_catalog_by_webshare(items):
             year = (entry.get('release_date') or '')[:4]
             key = '%s:%s' % (entry.get('media_type', 'movie'), entry.get('tmdb_id', ''))
             cached = cache.get(key)
-            available = None
-            if isinstance(cached, dict) and now - float(cached.get('checked_at', 0)) < valid_for:
+            cache_ok = (
+                isinstance(cached, dict) and
+                now - float(cached.get('checked_at', 0)) < valid_for and
+                isinstance(cached.get('languages'), list)
+            )
+            if cache_ok:
                 available = bool(cached.get('available'))
+                languages = cached.get('languages', [])
             else:
                 candidates = []
                 for value in (title, entry.get('original_title') or ''):
                     value = (value or '').strip()
                     if value and value.casefold() not in [x.casefold() for x in candidates]:
                         candidates.append(value)
-                available = False
+                matched_files = {}
                 for candidate in candidates:
                     query = candidate + (' ' + year if year else '')
                     results = api.search(query, 0, 10, 'recent')
-                    if any(title_match_score(item.get('name', ''), candidate, year) > 0 for item in results):
-                        available = True
-                        break
-                cache[key] = {'available': available, 'checked_at': now}
-            if available:
+                    for result in results:
+                        if title_match_score(result.get('name', ''), candidate, year) > 0:
+                            matched_files[result.get('ident') or result.get('name')] = result
+                available = bool(matched_files)
+                languages = sorted(set(
+                    lang
+                    for result in matched_files.values()
+                    for lang in audio_language_info(result.get('name', '')).get('languages', [])
+                ))
+                cache[key] = {
+                    'available': available,
+                    'languages': languages,
+                    'checked_at': now
+                }
+            if available and (not audio_filter or audio_filter in languages):
                 visible.append(entry)
             percent = int((index + 1) * 100 / total)
             progress.update(percent, 'Ověřuji: %s (%d/%d)' % (title, index + 1, total))
@@ -284,6 +301,31 @@ def file_language_info(filename):
         'original': original,
         'unknown': labels == ['Jazyk neuveden']
     }
+
+
+def audio_language_info(filename):
+    """Infer audio languages from clear filename hints; this is not stream inspection."""
+    value = normalize_filename(filename)
+    words = set(value.split())
+    has_subtitle_marker = bool(words.intersection({
+        'sub', 'subs', 'subtitle', 'subtitles', 'titulky'
+    }))
+    cz = (
+        any(marker in value for marker in (
+            'cz dabing', 'czech dub', 'cz audio', 'czech audio',
+            'cz dab', 'cesky dabing'
+        )) or
+        (bool(words.intersection({'cz', 'cze', 'czech', 'cesky'})) and not has_subtitle_marker)
+    )
+    en = (
+        any(marker in value for marker in (
+            'english audio', 'eng audio', 'en audio',
+            'english dub', 'eng dub'
+        )) or
+        (bool(words.intersection({'eng', 'english'})) and not has_subtitle_marker)
+    )
+    # Dual/multi audio is only useful for classification when a language is named too.
+    return {'languages': (['cz'] if cz else []) + (['en'] if en else [])}
 
 
 def file_language_label(filename):
@@ -451,7 +493,7 @@ def history():
 def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
-    elif mode == 'catalog': show_catalog(p.get('kind'))
+    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'))
     elif mode == 'ws_search': direct_search()
     elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''))
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
