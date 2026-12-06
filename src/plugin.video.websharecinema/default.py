@@ -366,7 +366,7 @@ def filter_language_variants(items):
     return filtered
 
 
-def choose_and_play(files, title, tmdb_id='', media_type='movie'):
+def show_quality_files(files, title, tmdb_id='', media_type='movie'):
     if not files:
         xbmcgui.Dialog().ok('Filmflix', 'Pro tento titul nebyl nalezen žádný odpovídající soubor.')
         return
@@ -382,18 +382,17 @@ def choose_and_play(files, title, tmdb_id='', media_type='movie'):
         chosen_quality = qualities[selected]
     else:
         chosen_quality = qualities[0]
-    variants = groups[chosen_quality]
-    if len(variants) > 1:
-        labels = ['%s  [%s]  %s' % (x.get('name', 'Soubor'),
-                  human_size(x.get('size')), file_language_label(x.get('name', '')))
-                  for x in variants]
-        selected = xbmcgui.Dialog().select(chosen_quality + ' – vyber soubor', labels)
-        if selected < 0:
-            return
-        chosen = variants[selected]
-    else:
-        chosen = variants[0]
-    play(chosen['ident'], chosen.get('name') or title, tmdb_id, media_type)
+    for chosen in sorted(groups[chosen_quality], key=lambda x: -int(x.get('size') or 0)):
+        name = chosen.get('name') or title
+        label = '%s  [COLOR grey]%s • %s[/COLOR]' % (
+            name, human_size(chosen.get('size')), file_language_label(name))
+        li = xbmcgui.ListItem(label=label)
+        li.setInfo('video', {'title': name, 'plot': 'Kvalita: %s. Jazyk je odhadnutý podle názvu souboru.' % chosen_quality,
+                             'mediatype': 'video'})
+        li.setProperty('IsPlayable', 'true')
+        li.setArt({'thumb': chosen.get('img') or 'DefaultVideo.png', 'icon': 'DefaultVideo.png'})
+        xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=chosen['ident'],
+            name=name, tmdb_id=tmdb_id, kind=media_type), li, False)
 
 def series_cache_path(tmdb_id, title):
     profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
@@ -516,8 +515,9 @@ def episode_quality(season, episode, title, tmdb_id='', audio_filter=''):
         if audio_filter:
             files = [x for x in files if audio_filter in
                      audio_language_info(x.get('name', '')).get('languages', [])]
-        choose_and_play(files, '%s S%02dE%02d' % (title, int(season), int(episode)),
-                        tmdb_id, 'tv')
+        show_quality_files(files, '%s S%02dE%02d' % (title, int(season), int(episode)),
+                           tmdb_id, 'tv')
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Výběr epizody: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
@@ -559,7 +559,7 @@ def availability(title, year='', tmdb_id='', media_type='movie',
         if audio_filter:
             ranked = [x for x in ranked if audio_filter in
                       audio_language_info(x.get('name', '')).get('languages', [])]
-        choose_and_play(ranked, title, tmdb_id, media_type)
+        show_quality_files(ranked, title, tmdb_id, media_type)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Vyhledání ve Webshare: %s' % exc)
