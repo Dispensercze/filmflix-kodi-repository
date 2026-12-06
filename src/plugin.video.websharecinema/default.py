@@ -59,12 +59,7 @@ def home():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('Filmy', 'catalog', kind='movie')
     folder('Seriály', 'catalog', kind='tv')
-    folder('Aktualizovat společný katalog', 'sync_catalog')
-    folder('Vyhledávání ve společné knihovně', 'tmdb_search')
     folder('Vyhledat soubor ve Webshare', 'ws_search')
-    folder('Registrace Filmflix účtu', 'register')
-    folder('Oblíbené', 'favorites')
-    folder('Moje historie', 'history')
     folder('Nastavení', 'settings')
     xbmcplugin.endOfDirectory(HANDLE)
 
@@ -90,11 +85,7 @@ def tmdb_search(kind=None):
 
 def show_catalog(media_type=None, search=None):
     try:
-        api = cloud(False)
-        if api:
-            items = api.catalog(media_type, 100)
-        else:
-            items = Supabase().catalog(media_type, 100)
+        items = Supabase().catalog(media_type, 100)
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
@@ -109,7 +100,6 @@ def show_catalog(media_type=None, search=None):
             poster = movie.get('poster_path')
             art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
             li.setArt({'thumb': art, 'poster': art, 'fanart': 'https://image.tmdb.org/t/p/w1280' + movie['backdrop_path'] if movie.get('backdrop_path') else art})
-            li.addContextMenuItems([('Přidat do oblíbených', 'RunPlugin(%s)' % url_for(mode='add_fav', tmdb_id=movie['tmdb_id'], kind=movie['media_type']))])
             li.setProperty('IsPlayable', 'false')
             xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title, year=year), li, True)
         xbmcplugin.endOfDirectory(HANDLE)
@@ -163,12 +153,6 @@ def play(ident, name, tmdb_id='', media_type='movie'):
         item = xbmcgui.ListItem(path=link)
         item.setInfo('video', {'title': name, 'mediatype': 'video'})
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
-        if tmdb_id:
-            try:
-                cloud_api = cloud(False)
-                if cloud_api: cloud_api.add_history(tmdb_id, media_type)
-            except Exception:
-                pass
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
@@ -217,49 +201,9 @@ def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
     elif mode == 'catalog': show_catalog(p.get('kind'))
-    elif mode == 'sync_catalog':
-        try:
-            api = cloud(True)
-            if api:
-                result = api.sync_catalog(2)
-                if result.get('error'): raise SupabaseError(result['error'])
-                notify('Katalog aktualizován: %s položek' % result.get('upserted', 0))
-        except Exception as exc:
-            xbmcgui.Dialog().ok('Filmflix', 'Aktualizace katalogu: %s' % exc)
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-    elif mode == 'tmdb_search': tmdb_search(p.get('kind'))
     elif mode == 'ws_search': direct_search()
     elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'))
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
-    elif mode == 'register':
-        try:
-            api = Supabase(ADDON.getSetting('cloud_email').strip(), ADDON.getSetting('cloud_password'))
-            if not api.email or not api.password:
-                xbmcgui.Dialog().ok('Registrace', 'Nejdříve v nastavení doplň e-mail a heslo cloudového účtu.')
-                ADDON.openSettings()
-            else:
-                result = api.sign_up()
-                if result.get('access_token'):
-                    notify('Cloudový účet byl vytvořen a přihlášení proběhlo.')
-                else:
-                    xbmcgui.Dialog().ok('Registrace', 'Požadavek byl odeslán. Pokud má projekt zapnuté potvrzení e-mailu, otevři e-mail a potvrď registraci. Pak se vrať do doplňku.')
-        except Exception as exc:
-            xbmcgui.Dialog().ok('Registrace', str(exc))
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-    elif mode == 'favorites': favorites()
-    elif mode == 'history': history()
-    elif mode == 'add_fav':
-        try:
-            api = cloud(True)
-            if api: api.add_favorite(p.get('tmdb_id'), p.get('kind', 'movie')); notify('Přidáno do oblíbených.')
-        except Exception as exc: xbmcgui.Dialog().ok('Filmflix', str(exc))
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-    elif mode == 'remove_fav':
-        try:
-            api = cloud(True)
-            if api: api.remove_favorite(p.get('tmdb_id'), p.get('kind', 'movie')); notify('Odebráno z oblíbených.')
-        except Exception as exc: xbmcgui.Dialog().ok('Filmflix', str(exc))
-        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else: home()
 
