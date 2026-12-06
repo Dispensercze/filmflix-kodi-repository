@@ -62,7 +62,9 @@ def home():
     folder('Filmy podle žánru', 'genres', kind='movie')
     folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
     folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
-    folder('Seriály', 'catalog', kind='tv')
+    folder('Seriály – všechny jazyky', 'catalog', kind='tv')
+    folder('Seriály CZ – český dabing', 'catalog', kind='tv', audio='cz')
+    folder('Seriály EN – anglický zvuk', 'catalog', kind='tv', audio='en')
     folder('Seriály podle žánru', 'genres', kind='tv')
     folder('Vyhledat soubor ve Webshare', 'ws_search')
     folder('Nastavení', 'settings')
@@ -148,7 +150,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
             art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
             li.setArt({'thumb': art, 'poster': art, 'fanart': 'https://image.tmdb.org/t/p/w1280' + movie['backdrop_path'] if movie.get('backdrop_path') else art})
             li.setProperty('IsPlayable', 'false')
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title, original_title=movie.get('original_title') or '', year=year), li, True)
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title, original_title=movie.get('original_title') or '', year=year, audio=audio_filter or ''), li, True)
         xbmcplugin.endOfDirectory(HANDLE)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Katalog: %s' % exc)
@@ -549,7 +551,7 @@ def main():
     elif mode == 'season': show_season(p.get('season', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
     elif mode == 'episode_quality': episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''))
     elif mode == 'ws_search': direct_search()
-    elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''))
+    elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
     elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else: home()
@@ -559,7 +561,7 @@ if __name__ == '__main__': main()
                 return season, episode, tail
     return None
 
-def series_seasons(title, original_title='', tmdb_id=''):
+def series_seasons(title, original_title='', tmdb_id='', audio_filter=''):
     try:
         api = webshare()
         if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
@@ -570,6 +572,9 @@ def series_seasons(title, original_title='', tmdb_id=''):
             for item in api.search(candidate, 0, page_size, 'recent'):
                 parsed = parse_episode_file(item.get('name', ''))
                 if parsed:
+                    languages = audio_language_info(item.get('name', '')).get('languages', [])
+                    if audio_filter and audio_filter not in languages:
+                        continue
                     item['_episode'] = parsed
                     files[item.get('ident')] = item
         if not files:
@@ -629,9 +634,9 @@ def episode_quality(season, episode, title, tmdb_id=''):
         xbmcgui.Dialog().ok('Filmflix', 'Výběr epizody: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
-def availability(title, year='', tmdb_id='', media_type='movie', original_title=''):
+def availability(title, year='', tmdb_id='', media_type='movie', original_title='', audio_filter=''):
     if media_type == 'tv':
-        return series_seasons(title, original_title, tmdb_id)
+        return series_seasons(title, original_title, tmdb_id, audio_filter)
     try:
         api = webshare()
         if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
