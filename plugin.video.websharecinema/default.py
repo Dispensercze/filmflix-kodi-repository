@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sys, os, json, urllib.parse
+import sys, os, json, urllib.parse, re, unicodedata
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare import Webshare, WebshareError
 from resources.lib.supabase import Supabase, SupabaseError
@@ -101,21 +101,79 @@ def show_catalog(media_type=None, search=None):
             art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
             li.setArt({'thumb': art, 'poster': art, 'fanart': 'https://image.tmdb.org/t/p/w1280' + movie['backdrop_path'] if movie.get('backdrop_path') else art})
             li.setProperty('IsPlayable', 'false')
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title, year=year), li, True)
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title, original_title=movie.get('original_title') or '', year=year), li, True)
         xbmcplugin.endOfDirectory(HANDLE)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Katalog: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
-def availability(title, year='', tmdb_id='', media_type='movie'):
-    query = title + (' ' + year if year else '')
+def normalize_filename(value):
+    value = unicodedata.normalize('NFKD', str(value or ''))
+    value = ''.join(ch for ch in value if not unicodedata.combining(ch))
+    value = value.casefold()
+    value = re.sub(r'\[[^\]]*\]|\([^\)]*\)', ' ', value)
+    value = re.sub(r'[^a-z0-9]+', ' ', value)
+    return ' '.join(value.split())
+
+def title_match_score(filename, title, year=''):
+    name = normalize_filename(filename)
+    wanted = normalize_filename(title)
+    if not name or not wanted:
+        return 0
+    ignored = {'the', 'a', 'an', 'and', 'of', 'to', 'in', 'on', 'at', 'for', 'film'}
+    tokens = [t for t in wanted.split() if t not in ignored and len(t) > 1]
+    if not tokens:
+        tokens = wanted.split()
+    matched = sum(1 for token in tokens if token in name.split())
+    coverage = matched / max(1, len(tokens))
+    # Do not accept loose substring matches such as "it" inside "titanic".
+    if coverage < 0.75:
+        return 0
+    score = coverage * 100
+    if wanted in name:
+        score += 20
+    if year:
+        years = re.findall(r'(?<!\d)(?:19|20)\d{2}(?!\d)', name)
+        if year in years:
+            score += 25
+        elif years and any(abs(int(y) - int(year)) > 1 for y in years):
+            score -= 35
+    # Prefer actual video files with useful quality labels, without requiring them.
+    if re.search(r'\b(2160p|4k|1080p|720p|bluray|blu ray|web dl|webrip|hdtv)\b', name):
+        score += 3
+    return score
+
+def availability(title, year='', tmdb_id='', media_type='movie', original_title=''):
     try:
         api = webshare()
         if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-        results = api.search(query, 0, max(10, min(100, int(ADDON.getSetting('page_size') or '30'))), 'recent')
-        if not results:
-            xbmcgui.Dialog().ok('Filmflix', 'V tomto Webshare účtu nebyl nalezen odpovídající soubor.')
-        for f in results:
+        page_size = max(10, min(100, int(ADDON.getSetting('page_size') or '30')))
+        search_titles = []
+        for candidate in (title, original_title):
+            candidate = (candidate or '').strip()
+            if candidate and candidate.casefold() not in [x.casefold() for x in search_titles]:
+                search_titles.append(candidate)
+        found = {}
+        for candidate in search_titles:
+            query = candidate + (' ' + year if year else '')
+            results = api.search(query, 0, page_size, 'recent')
+            for item in results:
+                ident = item.get('ident')
+                if not ident:
+                    continue
+                score = title_match_score(item.get('name', ''), candidate, year)
+                if score <= 0:
+                    continue
+                previous = found.get(ident)
+                if previous is None or score > previous['_score']:
+                    item['_score'] = score
+                    found[ident] = item
+        ranked = sorted(found.values(), key=lambda x: (x['_score'], int(x.get('size') or 0)), reverse=True)
+        ranked = ranked[:25]
+        if not ranked:
+            xbmcgui.Dialog().ok('Filmflix', 'Ve Webshare nebyl nalezen soubor s dostatečnou shodou názvu%s. Zkus později ruční vyhledávání.' % ((' a roku ' + year) if year else ''))
+            return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
+        for f in ranked:
             name = f['name']
             li = xbmcgui.ListItem(label='%s  [COLOR grey]%s[/COLOR]' % (name, human_size(f['size'])))
             li.setInfo('video', {'title': name, 'mediatype': 'video'})
@@ -202,7 +260,7 @@ def main():
     if mode == 'home': home()
     elif mode == 'catalog': show_catalog(p.get('kind'))
     elif mode == 'ws_search': direct_search()
-    elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'))
+    elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''))
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
     elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else: home()
