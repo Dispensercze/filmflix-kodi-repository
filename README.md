@@ -11,7 +11,7 @@ Repozitář a samotný doplněk jsou oddělené balíčky. Aktualizační metada
 ## Aktuální verze
 
 - ID doplňku: `plugin.video.websharecinema`
-- Verze Filmflix: `1.8.5`
+- Verze Filmflix: `1.8.6`
 - ID repozitáře: `repository.filmflix`
 - Verze repozitáře: `1.0.1`
 
