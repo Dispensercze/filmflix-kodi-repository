@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sys, os, json, urllib.parse, re, unicodedata
+import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare import Webshare, WebshareError
 from resources.lib.supabase import Supabase, SupabaseError
@@ -86,6 +86,21 @@ def tmdb_search(kind=None):
 def show_catalog(media_type=None, search=None):
     try:
         items = Supabase().catalog(media_type, 100)
+        # TMDB also returns announced/upcoming titles. Keep the public catalogue
+        # limited to titles whose release/premiere date has arrived.
+        today = datetime.date.today()
+        released_items = []
+        for entry in items:
+            release_date = (entry.get('release_date') or '').strip()
+            if release_date:
+                try:
+                    if datetime.date.fromisoformat(release_date[:10]) > today:
+                        continue
+                except ValueError:
+                    # Do not hide an item solely because its date is malformed.
+                    pass
+            released_items.append(entry)
+        items = released_items
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()]
