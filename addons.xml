@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="plugin.video.websharecinema" name="Filmflix" version="1.8.4" provider-name="Filmflix">
+<addon id="plugin.video.websharecinema" name="Filmflix" version="1.8.5" provider-name="Filmflix">
   <requires><import addon="xbmc.python" version="3.0.0" /></requires>
   <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
   <extension point="xbmc.addon.metadata">
@@ -10,7 +10,7 @@
     <assets><icon>resources/icon.png</icon><fanart>resources/fanart.jpg</fanart></assets>
   </extension>
 </addon>
-<addon id="repository.filmflix" name="Filmflix Repository" version="1.0.1" provider-name="Dispensercze">
+<addon id="repository.filmflix" name="Filmflix Repository" version="1.0.2" provider-name="Dispensercze">
   <extension point="xbmc.addon.repository" name="Filmflix Repository">
     <dir>
       <info compressed="false">https://raw.githubusercontent.com/Dispensercze/filmflix-kodi-repository/main/addons.xml</info>
