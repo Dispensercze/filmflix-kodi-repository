@@ -38,7 +38,11 @@ with zipfile.ZipFile(addon_zip_path, "w", zipfile.ZIP_DEFLATED) as z:
 
 addon_xml = (addon_out / "addon.xml").read_text(encoding="utf-8")
 addon_xml = addon_xml.split("?>", 1)[1].strip()
-addons_xml = '<?xml version="1.0" encoding="UTF-8"?>\n<addons>\n' + addon_xml + '\n</addons>\n'
+
+repo_xml = (repo_out / "addon.xml").read_text(encoding="utf-8")
+repo_xml = repo_xml.split("?>", 1)[1].strip()
+
+addons_xml = '<?xml version="1.0" encoding="UTF-8"?>\n<addons>\n' + addon_xml + '\n' + repo_xml + '\n</addons>\n'
 (ROOT / "addons.xml").write_text(addons_xml, encoding="utf-8")
 (ROOT / "addons.xml.md5").write_text(hashlib.md5(addons_xml.encode("utf-8")).hexdigest(), encoding="ascii")
 
