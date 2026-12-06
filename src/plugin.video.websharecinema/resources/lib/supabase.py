@@ -52,8 +52,11 @@ class Supabase:
         if media_type in ('movie', 'tv'): query += '&media_type=eq.' + media_type
         return self._request('/rest/v1/catalog_titles' + query)
 
-    def sync_tmdb(self, api_key, query, media_type):
-        return self._request('/functions/v1/catalog-sync', 'POST', {'api_key': api_key, 'query': query, 'media_type': media_type})
+    def sync_tmdb(self, query, media_type):
+        return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'search', 'query': query, 'media_type': media_type})
+
+    def sync_catalog(self, pages=2):
+        return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'sync', 'pages': int(pages)})
 
     def favorites(self):
         return self._request('/rest/v1/user_favorites?select=*&order=created_at.desc')
