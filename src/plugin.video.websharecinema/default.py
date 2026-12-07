@@ -62,6 +62,7 @@ def home():
     folder('Dabované novinky', 'news', audio='cz')
     folder('Novinky Mix', 'news')
     folder('CZ/SK Produkce', 'catalog', kind='movie', production='czsk')
+    folder('Rozehrané filmy a seriály', 'continue_watching')
     folder('Filmy – všechny jazyky', 'catalog', kind='movie')
     folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
     folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
@@ -455,7 +456,7 @@ def filter_language_variants(items):
     return filtered
 
 
-def show_quality_files(files, title, tmdb_id='', media_type='movie'):
+def show_quality_files(files, title, tmdb_id='', media_type='movie', season=None, episode=None):
     if not files:
         xbmcgui.Dialog().ok('Filmflix', 'Pro tento titul nebyl nalezen žádný odpovídající soubor.')
         return
@@ -499,7 +500,8 @@ def show_quality_files(files, title, tmdb_id='', media_type='movie'):
         xbmcplugin.addDirectoryItem(
             HANDLE,
             url_for(mode='play', ident=item['ident'], name=name,
-                    tmdb_id=tmdb_id, kind=media_type),
+                    tmdb_id=tmdb_id, kind=media_type, season=season if season is not None else '',
+                    episode=episode if episode is not None else ''),
             li,
             False
         )
@@ -628,7 +630,7 @@ def episode_quality(season, episode, title, tmdb_id='', audio_filter=''):
             files = [x for x in files if audio_filter in
                      audio_language_info(x.get('name', '')).get('languages', [])]
         if show_quality_files(files, '%s S%02dE%02d' % (title, int(season), int(episode)),
-                               tmdb_id, 'tv'):
+                               tmdb_id, 'tv', season, episode):
             return
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
@@ -696,6 +698,63 @@ def direct_search():
         xbmcgui.Dialog().ok('Filmflix', str(exc))
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
+def continue_watching():
+    try:
+        api = cloud(True)
+        if not api:
+            return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+        rows = api.progress_rows()
+        catalog_rows = api.catalog(None, 5000)
+        by_key = {(str(x.get('tmdb_id')), x.get('media_type')): x for x in catalog_rows}
+        xbmcplugin.setContent(HANDLE, 'videos')
+        for row in rows:
+            entry = by_key.get((str(row.get('tmdb_id')), row.get('media_type')))
+            if not entry:
+                continue
+            title = display_title(entry)
+            season, episode = row.get('season_number'), row.get('episode_number')
+            position = int(float(row.get('position_seconds') or 0))
+            duration = int(float(row.get('duration_seconds') or 0))
+            pct = int(position * 100 / duration) if duration > 0 else 0
+            if row.get('media_type') == 'tv' and season is not None and episode is not None:
+                label = '%s  •  S%02dE%02d  •  %d %%' % (title, int(season), int(episode), pct)
+                target = url_for(mode='episode_quality', season=season, episode=episode,
+                                 title=title, tmdb_id=row['tmdb_id'])
+            else:
+                label = '%s  •  %d %%' % (title, pct)
+                target = url_for(mode='availability', title=title,
+                                 original_title=entry.get('original_title') or '',
+                                 year=(entry.get('release_date') or '')[:4],
+                                 tmdb_id=row['tmdb_id'], kind=row.get('media_type') or 'movie')
+            li = xbmcgui.ListItem(label=label)
+            li.setInfo('video', {'title': title, 'plot': entry.get('overview') or ''})
+            if entry.get('poster_path'):
+                art = 'https://image.tmdb.org/t/p/w500' + entry['poster_path']
+                li.setArt({'thumb': art, 'poster': art})
+            li.addContextMenuItems([('Odebrat z rozehraných', 'RunPlugin(%s)' % url_for(
+                mode='clear_progress', tmdb_id=row['tmdb_id'], kind=row['media_type'],
+                season=season if season is not None else '', episode=episode if episode is not None else ''))])
+            xbmcplugin.addDirectoryItem(HANDLE, target, li, True)
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
+    except Exception as exc:
+        xbmcgui.Dialog().ok('Filmflix', 'Rozehrané: %s' % exc)
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+
+
+def clear_progress(tmdb_id, media_type, season=None, episode=None):
+    try:
+        api = cloud(True)
+        if not api:
+            return
+        existing = api.get_progress(tmdb_id, media_type, season, episode)
+        if existing:
+            path = '/rest/v1/watch_progress?id=eq.%s&user_id=eq.%s' % (existing['id'], api.user_id)
+            api._request(path, 'DELETE', extra_headers={'Prefer': 'return=minimal'})
+        notify('Položka byla odebrána z rozehraných')
+    except Exception as exc:
+        xbmcgui.Dialog().ok('Filmflix', 'Odebrání: %s' % exc)
+
+
 def play(ident, name, tmdb_id='', media_type='movie'):
     try:
         api = webshare()
@@ -761,6 +820,8 @@ def main():
     elif mode == 'episode_quality': episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''), p.get('audio', ''))
     elif mode == 'ws_search': direct_search()
     elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
+    elif mode == 'continue_watching': continue_watching()
+    elif mode == 'clear_progress': clear_progress(p.get('tmdb_id'), p.get('kind', 'movie'), p.get('season') or None, p.get('episode') or None)
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
     elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else: home()
