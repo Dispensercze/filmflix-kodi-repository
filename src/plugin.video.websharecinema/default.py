@@ -755,7 +755,7 @@ def clear_progress(tmdb_id, media_type, season=None, episode=None):
         xbmcgui.Dialog().ok('Filmflix', 'Odebrání: %s' % exc)
 
 
-def play(ident, name, tmdb_id='', media_type='movie'):
+def play(ident, name, tmdb_id='', media_type='movie', season='', episode=''):
     try:
         api = webshare()
         if not api: return
@@ -768,6 +768,8 @@ def play(ident, name, tmdb_id='', media_type='movie'):
             try:
                 tag = item.getVideoInfoTag()
                 tag.setUniqueID(str(tmdb_id), 'tmdb')
+                if season != '': tag.setSeason(int(season))
+                if episode != '': tag.setEpisode(int(episode))
             except Exception:
                 pass
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
@@ -829,7 +831,7 @@ def main():
     elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
     elif mode == 'continue_watching': continue_watching()
     elif mode == 'clear_progress': clear_progress(p.get('tmdb_id'), p.get('kind', 'movie'), p.get('season') or None, p.get('episode') or None)
-    elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
+    elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('season', ''), p.get('episode', ''))
     elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else: home()
 
