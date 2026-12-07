@@ -152,7 +152,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             items = [x for x in items if (x.get('release_date') or '')[:4] == str(year)]
         items.sort(key=lambda x: (x.get('created_at') or ''), reverse=True)
         xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATEADDED)
-        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_YEAR)
+        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATE)
         xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_RATING)
         for movie in items:
             title = display_title(movie)
@@ -180,6 +180,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             li = xbmcgui.ListItem(label=label)
             li.setInfo('video', {'title': title, 'plot': movie.get('overview') or '',
                 'year': int(year) if year.isdigit() else 0,
+                'premiered': movie.get('release_date') or '',
                 'mediatype': 'movie' if movie.get('media_type') == 'movie' else 'tvshow',
                 'genre': genres, 'duration': runtime * 60,
                 'rating': movie.get('vote_average') or 0,
