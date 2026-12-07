@@ -63,6 +63,7 @@ def home():
     folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
     folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
     folder('Filmy podle žánru', 'genres', kind='movie')
+    folder('Filmy podle roku', 'years', kind='movie')
     folder('Seriály – všechny jazyky', 'catalog', kind='tv')
     folder('Seriály CZ – český dabing', 'catalog', kind='tv', audio='cz')
     folder('Seriály EN – anglický zvuk', 'catalog', kind='tv', audio='en')
@@ -116,7 +117,28 @@ def genre_menu(media_type, audio_filter=None):
         xbmcgui.Dialog().ok('Filmflix', 'Žánry: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
-def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
+def year_menu(media_type='movie'):
+    try:
+        items = Supabase().catalog(media_type, 5000)
+        years = sorted(set((entry.get('release_date') or '')[:4]
+                           for entry in items
+                           if (entry.get('release_date') or '')[:4].isdigit()), reverse=True)
+        for year in years:
+            count = sum(1 for entry in items if (entry.get('release_date') or '')[:4] == year)
+            folder('%s  (%d)' % (year, count), 'year_languages', kind=media_type, year=year)
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
+    except Exception as exc:
+        xbmcgui.Dialog().ok('Filmflix', 'Roky: %s' % exc)
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+
+
+def year_language_menu(year, media_type='movie'):
+    folder('CZ – český dabing', 'catalog', kind=media_type, year=year, audio='cz')
+    folder('Původní jazyk', 'catalog', kind=media_type, year=year, audio='original')
+    xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
+
+
+def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added'):
     try:
         items = Supabase().catalog(media_type, 5000, audio_filter)
         if search:
@@ -126,7 +148,17 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
         if genre:
             wanted = canonical_genre(genre)
             items = [x for x in items if wanted in [canonical_genre(g) for g in genres_from_entry(x)]]
-        items.sort(key=lambda x: (x.get('release_date') or ''), reverse=True)
+        if year:
+            items = [x for x in items if (x.get('release_date') or '')[:4] == str(year)]
+        if sort == 'rating':
+            items.sort(key=lambda x: float(x.get('vote_average') or 0), reverse=True)
+        elif sort == 'release':
+            items.sort(key=lambda x: (x.get('release_date') or ''), reverse=True)
+        else:
+            items.sort(key=lambda x: (x.get('created_at') or ''), reverse=True)
+        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATEADDED)
+        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATE)
+        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_RATING)
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
@@ -155,7 +187,9 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
                 'year': int(year) if year.isdigit() else 0,
                 'mediatype': 'movie' if movie.get('media_type') == 'movie' else 'tvshow',
                 'genre': genres, 'duration': runtime * 60,
-                'rating': movie.get('vote_average') or 0})
+                'rating': movie.get('vote_average') or 0,
+                'premiered': movie.get('release_date') or '',
+                'dateadded': movie.get('created_at') or ''})
             poster = movie.get('poster_path')
             art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
             li.setArt({'thumb': art, 'poster': art,
@@ -686,8 +720,10 @@ def history():
 def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
-    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'))
+    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'added'))
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
+    elif mode == 'years': year_menu(p.get('kind', 'movie'))
+    elif mode == 'year_languages': year_language_menu(p.get('year', ''), p.get('kind', 'movie'))
     elif mode == 'season': show_season(p.get('season', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''), p.get('audio', ''), p.get('original_title', ''))
     elif mode == 'episode_quality': episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''), p.get('audio', ''))
     elif mode == 'ws_search': direct_search()
