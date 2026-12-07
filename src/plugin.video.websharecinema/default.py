@@ -771,6 +771,52 @@ def clear_progress(tmdb_id, media_type, season=None, episode=None):
         xbmcgui.Dialog().ok('Filmflix', 'Odebrání: %s' % exc)
 
 
+
+def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', catalog_title=''):
+    """Resolve a selected Webshare file and expose TMDB identity to local progress tracking."""
+    try:
+        if not ident:
+            raise WebshareError('Chybí identifikátor souboru Webshare.')
+        api = webshare()
+        if not api:
+            xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+            return
+        link = api.file_link(ident)
+        if not link:
+            raise WebshareError('Webshare neposkytlo streamovací odkaz.')
+
+        item = xbmcgui.ListItem(path=link)
+        display_name = catalog_title or name or 'Video'
+        item.setInfo('video', {
+            'title': display_name,
+            'originaltitle': name or display_name,
+            'mediatype': 'episode' if media_type == 'tv' else 'movie'
+        })
+        item.setProperty('IsPlayable', 'true')
+
+        # The stream URL replaces the plugin URL during playback. Store the
+        # TMDB identity in Kodi's VideoInfoTag so service.py can track progress.
+        try:
+            tag = item.getVideoInfoTag()
+            tag.setTitle(display_name)
+            tag.setOriginalTitle(name or display_name)
+            tag.setMediaType('episode' if media_type == 'tv' else 'movie')
+            if tmdb_id:
+                tag.setUniqueID(str(tmdb_id), 'tmdb')
+            if str(season).isdigit():
+                tag.setSeason(int(season))
+            if str(episode).isdigit():
+                tag.setEpisode(int(episode))
+        except Exception as tag_error:
+            xbmc.log('Filmflix: nepodařilo se nastavit VideoInfoTag: %s' % tag_error,
+                     xbmc.LOGWARNING)
+
+        xbmcplugin.setResolvedUrl(HANDLE, True, item)
+    except Exception as exc:
+        xbmc.log('Filmflix playback error: %s' % exc, xbmc.LOGERROR)
+        xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
+        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+
 def favorites():
     try:
         api = cloud(True)
