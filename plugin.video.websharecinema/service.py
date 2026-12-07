@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sys, os, time, urllib.parse
+import time, urllib.parse
 import xbmc, xbmcaddon
 from resources.lib.supabase import Supabase
 
@@ -30,15 +30,16 @@ def item_identity(file_path):
     except Exception:
         return None
 
-class ProgressService(xbmc.Monitor, xbmc.Player):
+class ProgressPlayer(xbmc.Player):
     def __init__(self):
-        xbmc.Monitor.__init__(self)
         xbmc.Player.__init__(self)
         self.api = None
         self.identity = None
         self.last_saved = 0
         self.resume_checked = False
         self.last_file = ''
+        self.last_position = 0
+        self.last_duration = 0
 
     def onAVStarted(self):
         self._start_item()
@@ -62,6 +63,8 @@ class ProgressService(xbmc.Monitor, xbmc.Player):
             self.identity = identity
             self.last_file = file_path
             self.last_saved = 0
+            self.last_position = 0
+            self.last_duration = 0
             self.resume_checked = False
             if self.api is None:
                 self.api = cloud()
@@ -81,31 +84,35 @@ class ProgressService(xbmc.Monitor, xbmc.Player):
         if not self.identity or self.api is None:
             return
         try:
-            if not self.isPlaying():
-                return
-            position = int(self.getTime())
-            duration = int(self.getTotalTime())
+            if self.isPlaying():
+                self.last_position = int(self.getTime())
+                self.last_duration = int(self.getTotalTime())
+            position = self.last_position
+            duration = self.last_duration
             if position < 20 and not completed:
                 return
             if not force and time.time() - self.last_saved < 15:
                 return
             done = completed or (duration > 0 and position >= duration - max(90, int(duration * 0.08)))
-            self.api.save_progress(*self.identity, position=position, duration=duration, completed=done)
+            tmdb_id, media_type, season, episode = self.identity
+            self.api.save_progress(tmdb_id, media_type, position, duration, season, episode, done)
             self.last_saved = time.time()
         except Exception as exc:
             xbmc.log('Filmflix progress save: %s' % exc, xbmc.LOGWARNING)
 
-    def run(self):
-        while not self.abortRequested():
-            if self.isPlaying():
-                if self.identity is None:
-                    self._start_item()
-                self._save()
-            self.waitForAbort(10)
+def run():
+    player = ProgressPlayer()
+    monitor = xbmc.Monitor()
+    while not monitor.abortRequested():
+        if player.isPlaying():
+            if player.identity is None:
+                player._start_item()
+            player._save()
+        monitor.waitForAbort(10)
 
 def xbmcgui_yesno(heading, message):
     import xbmcgui
     return xbmcgui.Dialog().yesno(heading, message)
 
 if __name__ == '__main__':
-    ProgressService().run()
+    run()
