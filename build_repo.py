@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
-VERSION = "1.8.12"
+VERSION = "1.8.13"
 REPOSITORY_ID = "repository.filmflix"
 REPOSITORY_VERSION = "1.0.2"
 
