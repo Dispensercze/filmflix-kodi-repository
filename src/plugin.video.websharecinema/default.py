@@ -156,9 +156,12 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             items.sort(key=lambda x: (x.get('release_date') or ''), reverse=True)
         else:
             items.sort(key=lambda x: (x.get('created_at') or ''), reverse=True)
-        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATEADDED)
-        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATE)
-        xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_RATING)
+        # Use the Kodi video-rating constant when available. Some Kodi builds
+        # do not expose SORT_METHOD_RATING and would abort catalog loading.
+        for sort_name in ('SORT_METHOD_DATEADDED', 'SORT_METHOD_DATE', 'SORT_METHOD_VIDEO_RATING'):
+            sort_value = getattr(xbmcplugin, sort_name, None)
+            if sort_value is not None:
+                xbmcplugin.addSortMethod(HANDLE, sort_value)
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
