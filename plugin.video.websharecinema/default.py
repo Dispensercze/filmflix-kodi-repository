@@ -61,6 +61,7 @@ def home():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('Dabované novinky', 'news', audio='cz')
     folder('Novinky Mix', 'news')
+    folder('CZ/SK Produkce', 'catalog', kind='movie', production='czsk')
     folder('Filmy – všechny jazyky', 'catalog', kind='movie')
     folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
     folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
@@ -140,9 +141,16 @@ def year_language_menu(year, media_type='movie'):
     xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
 
 
-def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added', news=False):
+def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added', news=False, production=None):
     try:
         items = Supabase().catalog(media_type, 5000, audio_filter)
+        if production == 'czsk':
+            # Include Czech, Slovak and historical Czechoslovak productions.
+            production_tags = {'czech_production', 'slovak_production', 'czechoslovak_production'}
+            production_countries = {'CZ', 'SK', 'XC'}
+            items = [entry for entry in items
+                     if production_tags.intersection((entry.get('metadata') or {}).get('catalog_tags') or [])
+                     or production_countries.intersection((entry.get('metadata') or {}).get('original_country') or [])]
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()
@@ -744,7 +752,7 @@ def history():
 def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
-    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'added'))
+    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'added'), production=p.get('production'))
     elif mode == 'news': show_catalog('movie', audio_filter=p.get('audio'), sort='release', news=True)
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
     elif mode == 'years': year_menu(p.get('kind', 'movie'))
