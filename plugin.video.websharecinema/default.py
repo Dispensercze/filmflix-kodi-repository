@@ -130,12 +130,26 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
-            label = '%s (%s)' % (title, year) if year else title
+            genres = genres_from_entry(movie)
+            # TMDB's Animation genre is shown explicitly in the visible label.
+            genre_text = ', '.join(genres[:3])
+            runtime = int(movie.get('runtime_minutes') or 0)
+            if runtime > 0:
+                hours, minutes = divmod(runtime, 60)
+                runtime_text = ('%d h %02d min' % (hours, minutes)) if hours else ('%d min' % minutes)
+            else:
+                runtime_text = 'délka neuvedena'
+            label_parts = [title + (' (%s)' % year if year else '')]
+            if genre_text:
+                label_parts.append(genre_text)
+            label_parts.append(runtime_text)
+            label = '  •  '.join(label_parts)
             li = xbmcgui.ListItem(label=label)
             li.setInfo('video', {'title': title, 'plot': movie.get('overview') or '',
                 'year': int(year) if year.isdigit() else 0,
                 'mediatype': 'movie' if movie.get('media_type') == 'movie' else 'tvshow',
-                'genre': genres_from_entry(movie), 'rating': movie.get('vote_average') or 0})
+                'genre': genres, 'duration': runtime * 60,
+                'rating': movie.get('vote_average') or 0})
             poster = movie.get('poster_path')
             art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
             li.setArt({'thumb': art, 'poster': art,
