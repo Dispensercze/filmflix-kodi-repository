@@ -132,17 +132,23 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None):
             year = (movie.get('release_date') or '')[:4]
             genres = genres_from_entry(movie)
             # TMDB's Animation genre is shown explicitly in the visible label.
-            genre_text = ', '.join(genres[:3])
+            display_genres = genres[:3]
+            if 'Animovaný' in genres and 'Animovaný' not in display_genres:
+                display_genres = display_genres[:2] + ['Animovaný']
+            genre_text = ', '.join(display_genres)
             runtime = int(movie.get('runtime_minutes') or 0)
             if runtime > 0:
                 hours, minutes = divmod(runtime, 60)
                 runtime_text = ('%d h %02d min' % (hours, minutes)) if hours else ('%d min' % minutes)
             else:
-                runtime_text = 'délka neuvedena'
+                runtime_text = ''
+            if runtime > 0 and movie.get('media_type') == 'tv':
+                runtime_text += ' / epizoda'
             label_parts = [title + (' (%s)' % year if year else '')]
             if genre_text:
                 label_parts.append(genre_text)
-            label_parts.append(runtime_text)
+            if runtime_text:
+                label_parts.append(runtime_text)
             label = '  •  '.join(label_parts)
             li = xbmcgui.ListItem(label=label)
             li.setInfo('video', {'title': title, 'plot': movie.get('overview') or '',
