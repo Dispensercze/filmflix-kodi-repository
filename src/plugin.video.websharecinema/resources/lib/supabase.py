@@ -98,3 +98,30 @@ class Supabase:
 
     def history(self):
         return self._request('/rest/v1/watch_history?select=*&order=watched_at.desc&limit=100')
+
+    def progress_rows(self):
+        return self._request('/rest/v1/watch_progress?select=*&user_id=eq.%s&completed=eq.false&position_seconds=gt.30&order=updated_at.desc&limit=100' % self.user_id)
+
+    def get_progress(self, tmdb_id, media_type, season=None, episode=None):
+        query = '/rest/v1/watch_progress?select=*&user_id=eq.%s&tmdb_id=eq.%s&media_type=eq.%s' % (
+            self.user_id, int(tmdb_id), urllib.parse.quote(media_type))
+        query += '&season_number=' + ('is.null' if season is None else 'eq.%s' % int(season))
+        query += '&episode_number=' + ('is.null' if episode is None else 'eq.%s' % int(episode))
+        rows = self._request(query + '&limit=1')
+        return rows[0] if rows else None
+
+    def save_progress(self, tmdb_id, media_type, position, duration, season=None, episode=None, completed=False):
+        existing = self.get_progress(tmdb_id, media_type, season, episode)
+        payload = {
+            'user_id': self.user_id, 'tmdb_id': int(tmdb_id), 'media_type': media_type,
+            'season_number': int(season) if season is not None else None,
+            'episode_number': int(episode) if episode is not None else None,
+            'position_seconds': max(0, int(position)),
+            'duration_seconds': max(0, int(duration)) if duration else None,
+            'completed': bool(completed)
+        }
+        if existing:
+            path = '/rest/v1/watch_progress?id=eq.%s&user_id=eq.%s' % (existing['id'], self.user_id)
+            return self._request(path, 'PATCH', payload, extra_headers={'Prefer': 'return=minimal'})
+        return self._request('/rest/v1/watch_progress', 'POST', payload,
+            extra_headers={'Prefer': 'return=minimal'})
