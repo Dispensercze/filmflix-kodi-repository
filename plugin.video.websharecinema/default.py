@@ -72,15 +72,14 @@ def home():
 def films_menu():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('[COLOR E0E0E0]▣[/COLOR]  Všechny filmy', 'catalog', kind='movie')
-    folder('[COLOR E53935]●[/COLOR]  České znění', 'catalog', kind='movie', audio='cz')
-    folder('[COLOR 2196F3]●[/COLOR]  Anglické znění', 'catalog', kind='movie', audio='en')
-    folder('[COLOR FF9800]◆[/COLOR]  Filmy podle žánru', 'genres', kind='movie')
-    folder('[COLOR B0BEC5]◷[/COLOR]  Filmy podle roku', 'years', kind='movie')
-    folder('[COLOR FF9800]★[/COLOR]  CZ/SK Produkce', 'catalog', kind='movie', production='czsk')
     folder('[COLOR AB47BC]♫[/COLOR]  Dabované novinky', 'news', audio='cz')
     folder('[COLOR FDD835]✦[/COLOR]  Novinky Mix', 'news')
+    folder('[COLOR E53935]●[/COLOR]  Filmy s českým dabingem', 'catalog', kind='movie', audio='cz')
+    folder('[COLOR 2196F3]●[/COLOR]  Cizojazyčné filmy', 'catalog', kind='movie', audio='en')
+    folder('[COLOR FF9800]★[/COLOR]  CZ/SK produkce', 'catalog', kind='movie', production='czsk')
+    folder('[COLOR 9C27B0]◆[/COLOR]  Podle žánru', 'genres', kind='movie')
+    folder('[COLOR B0BEC5]◷[/COLOR]  Podle roku', 'years', kind='movie')
     xbmcplugin.endOfDirectory(HANDLE)
-
 
 def series_menu():
     xbmcplugin.setContent(HANDLE, 'tvshows')
@@ -125,7 +124,8 @@ def display_title(entry):
 
 def genre_menu(media_type, audio_filter=None):
     try:
-        items = Supabase().catalog(media_type, 5000, audio_filter)
+        items = [entry for entry in Supabase().catalog(media_type, 5000, audio_filter)
+                 if not is_czsk_production(entry)]
         names = sorted(set(canonical_genre(name) for entry in items
                            for name in genres_from_entry(entry)), key=lambda value: value.casefold())
         for name in names:
@@ -137,7 +137,8 @@ def genre_menu(media_type, audio_filter=None):
 
 def year_menu(media_type='movie'):
     try:
-        items = Supabase().catalog(media_type, 5000)
+        items = [entry for entry in Supabase().catalog(media_type, 5000)
+                 if not is_czsk_production(entry)]
         years = sorted(set((entry.get('release_date') or '')[:4]
                            for entry in items
                            if (entry.get('release_date') or '')[:4].isdigit()), reverse=True)
@@ -156,16 +157,30 @@ def year_language_menu(year, media_type='movie'):
     xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
 
 
+def is_czsk_production(entry):
+    metadata = entry.get('metadata') or {}
+    tags = metadata.get('catalog_tags') or []
+    countries = metadata.get('original_country') or []
+    if isinstance(tags, str):
+        tags = [tags]
+    if isinstance(countries, str):
+        countries = [countries]
+    production_tags = {'czech_production', 'slovak_production', 'czechoslovak_production'}
+    production_countries = {'CZ', 'SK', 'XC'}
+    normalized_tags = {str(tag).strip().lower() for tag in tags}
+    normalized_countries = {str(country).strip().upper() for country in countries}
+    return bool(production_tags.intersection(normalized_tags)
+                or production_countries.intersection(normalized_countries))
+
+
 def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added', news=False, production=None):
     try:
         items = Supabase().catalog(media_type, 5000, audio_filter)
+        # Czech/Slovak/Czechoslovak productions belong only in their dedicated category.
         if production == 'czsk':
-            # Include Czech, Slovak and historical Czechoslovak productions.
-            production_tags = {'czech_production', 'slovak_production', 'czechoslovak_production'}
-            production_countries = {'CZ', 'SK', 'XC'}
-            items = [entry for entry in items
-                     if production_tags.intersection((entry.get('metadata') or {}).get('catalog_tags') or [])
-                     or production_countries.intersection((entry.get('metadata') or {}).get('original_country') or [])]
+            items = [entry for entry in items if is_czsk_production(entry)]
+        else:
+            items = [entry for entry in items if not is_czsk_production(entry)]
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()
