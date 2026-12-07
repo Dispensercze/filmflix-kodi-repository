@@ -47,16 +47,17 @@ class Supabase:
     def sign_up(self):
         return self._request('/auth/v1/signup', 'POST', {'email': self.email, 'password': self.password}, authenticated=False)
 
-    def catalog(self, media_type=None, limit=80, audio_filter=None):
+    def catalog(self, media_type=None, limit=80, audio_filter=None, sort='added'):
         requested = max(1, min(5000, int(limit)))
         page_size = 1000
         rows = []
         while len(rows) < requested:
             current = min(page_size, requested - len(rows))
             offset = len(rows)
+            order = ('created_at.desc.nullslast,tmdb_id.desc'
+                     if sort == 'added' else 'release_date.desc.nullslast,tmdb_id.desc')
             query = ('?select=*&webshare_available=eq.true'
-                     '&order=release_date.desc.nullslast,tmdb_id.desc'
-                     '&limit=%d&offset=%d') % (current, offset)
+                     '&order=%s&limit=%d&offset=%d') % (urllib.parse.quote(order, safe=',.'), current, offset)
             if media_type in ('movie', 'tv'):
                 query += '&media_type=eq.' + media_type
             if audio_filter in ('cz', 'en'):
