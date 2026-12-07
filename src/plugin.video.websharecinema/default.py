@@ -718,8 +718,8 @@ def continue_watching():
             pct = int(position * 100 / duration) if duration > 0 else 0
             if row.get('media_type') == 'tv' and season is not None and episode is not None:
                 label = '%s  •  S%02dE%02d  •  %d %%' % (title, int(season), int(episode), pct)
-                target = url_for(mode='episode_quality', season=season, episode=episode,
-                                 title=title, tmdb_id=row['tmdb_id'])
+                target = url_for(mode='season', season=season, title=title,
+                                 original_title=entry.get('original_title') or '', tmdb_id=row['tmdb_id'])
             else:
                 label = '%s  •  %d %%' % (title, pct)
                 target = url_for(mode='availability', title=title,
@@ -762,7 +762,14 @@ def play(ident, name, tmdb_id='', media_type='movie'):
         link = api.file_link(ident)
         if not link: raise WebshareError('Webshare neposkytlo streamovací odkaz.')
         item = xbmcgui.ListItem(path=link)
-        item.setInfo('video', {'title': name, 'mediatype': 'video'})
+        item.setInfo('video', {'title': name,
+            'mediatype': 'movie' if media_type == 'movie' else 'episode'})
+        if tmdb_id:
+            try:
+                tag = item.getVideoInfoTag()
+                tag.setUniqueID(str(tmdb_id), 'tmdb')
+            except Exception:
+                pass
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
