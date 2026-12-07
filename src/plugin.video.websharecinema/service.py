@@ -59,6 +59,17 @@ class ProgressPlayer(xbmc.Player):
             file_path = self.getPlayingFile()
             identity = item_identity(file_path)
             if not identity:
+                try:
+                    tag = self.getVideoInfoTag()
+                    tmdb_id = tag.getUniqueID('tmdb')
+                    if tmdb_id:
+                        season = int(tag.getSeason()) if int(tag.getSeason() or 0) > 0 else None
+                        episode = int(tag.getEpisode()) if int(tag.getEpisode() or 0) > 0 else None
+                        media_type = 'tv' if season is not None or episode is not None else 'movie'
+                        identity = (int(tmdb_id), media_type, season, episode)
+                except Exception:
+                    identity = None
+            if not identity:
                 return
             self.identity = identity
             self.last_file = file_path
