@@ -1,19 +1,10 @@
 # -*- coding: utf-8 -*-
 import time, urllib.parse
 import xbmc, xbmcaddon
-from resources.lib.supabase import Supabase
+from resources.lib import local_progress
 
 ADDON = xbmcaddon.Addon()
 PLUGIN_ID = 'plugin.video.websharecinema'
-
-def cloud():
-    email = ADDON.getSetting('cloud_email').strip()
-    password = ADDON.getSetting('cloud_password')
-    if not email or not password:
-        return None
-    api = Supabase(email, password)
-    api.sign_in()
-    return api
 
 def item_identity(file_path):
     try:
@@ -33,38 +24,46 @@ def item_identity(file_path):
 class ProgressPlayer(xbmc.Player):
     def __init__(self):
         xbmc.Player.__init__(self)
-        self.api = None
         self.identity = None
         self.last_saved = 0
-        self.resume_checked = False
         self.last_file = ''
         self.last_position = 0
         self.last_duration = 0
+        self.title = ''
+        self.original_title = ''
+        self.year = ''
 
     def onAVStarted(self):
         self._start_item()
 
     def onPlayBackStopped(self):
         self._save(force=True)
-        self.identity = None
-        self.last_file = ''
+        self._reset()
 
     def onPlayBackEnded(self):
         self._save(force=True, completed=True)
+        self._reset()
+
+    def _reset(self):
         self.identity = None
         self.last_file = ''
+        self.title = ''
+        self.original_title = ''
+        self.year = ''
 
     def _start_item(self):
         try:
             file_path = self.getPlayingFile()
             identity = item_identity(file_path)
+            tag = self.getVideoInfoTag()
             if not identity:
                 try:
-                    tag = self.getVideoInfoTag()
                     tmdb_id = tag.getUniqueID('tmdb')
                     if tmdb_id:
-                        season = int(tag.getSeason()) if int(tag.getSeason() or 0) > 0 else None
-                        episode = int(tag.getEpisode()) if int(tag.getEpisode() or 0) > 0 else None
+                        season_value = int(tag.getSeason() or 0)
+                        episode_value = int(tag.getEpisode() or 0)
+                        season = season_value if season_value > 0 else None
+                        episode = episode_value if episode_value > 0 else None
                         media_type = 'tv' if season is not None or episode is not None else 'movie'
                         identity = (int(tmdb_id), media_type, season, episode)
                 except Exception:
@@ -76,23 +75,28 @@ class ProgressPlayer(xbmc.Player):
             self.last_saved = 0
             self.last_position = 0
             self.last_duration = 0
-            self.resume_checked = False
-            if self.api is None:
-                self.api = cloud()
-            if self.api:
-                row = self.api.get_progress(*identity)
-                if row and not row.get('completed'):
-                    position = int(float(row.get('position_seconds') or 0))
-                    duration = int(float(row.get('duration_seconds') or 0))
-                    if position > 60 and (not duration or position < duration - 90):
-                        self.resume_checked = True
-                        if xbmcgui_yesno('Pokračovat v přehrávání?', 'Pokračovat od %d:%02d?' % (position // 60, position % 60)):
-                            self.seekTime(float(position))
+            try:
+                self.title = tag.getTitle() or ''
+                self.year = str(tag.getYear() or '')
+            except Exception:
+                self.title, self.year = '', ''
+            self.original_title = ''
+            row = local_progress.get(*identity)
+            if row:
+                position = int(row.get('position_seconds') or 0)
+                duration = int(row.get('duration_seconds') or 0)
+                if position > 60 and (not duration or position < duration - 90):
+                    import xbmcgui
+                    if xbmcgui.Dialog().yesno(
+                        'Filmflix',
+                        'Pokračovat od %d:%02d?' % (position // 60, position % 60)
+                    ):
+                        self.seekTime(float(position))
         except Exception as exc:
-            xbmc.log('Filmflix progress start: %s' % exc, xbmc.LOGWARNING)
+            xbmc.log('Filmflix local progress start: %s' % exc, xbmc.LOGWARNING)
 
     def _save(self, force=False, completed=False):
-        if not self.identity or self.api is None:
+        if not self.identity:
             return
         try:
             if self.isPlaying():
@@ -106,10 +110,14 @@ class ProgressPlayer(xbmc.Player):
                 return
             done = completed or (duration > 0 and position >= duration - max(90, int(duration * 0.08)))
             tmdb_id, media_type, season, episode = self.identity
-            self.api.save_progress(tmdb_id, media_type, position, duration, season, episode, done)
+            local_progress.save(
+                tmdb_id, media_type, position, duration, season, episode,
+                title=self.title, original_title=self.original_title,
+                year=self.year, completed=done
+            )
             self.last_saved = time.time()
         except Exception as exc:
-            xbmc.log('Filmflix progress save: %s' % exc, xbmc.LOGWARNING)
+            xbmc.log('Filmflix local progress save: %s' % exc, xbmc.LOGWARNING)
 
 def run():
     player = ProgressPlayer()
@@ -120,10 +128,6 @@ def run():
                 player._start_item()
             player._save()
         monitor.waitForAbort(10)
-
-def xbmcgui_yesno(heading, message):
-    import xbmcgui
-    return xbmcgui.Dialog().yesno(heading, message)
 
 if __name__ == '__main__':
     run()
