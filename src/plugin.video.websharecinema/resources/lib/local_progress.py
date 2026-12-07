@@ -33,7 +33,7 @@ def get(tmdb_id, media_type, season=None, episode=None):
     try:
         row = db.execute('''SELECT * FROM progress WHERE tmdb_id=? AND media_type=?
             AND season_number IS ? AND episode_number IS ?''',
-            (int(tmdb_id), media_type, season, episode)).fetchone()
+            (int(tmdb_id), media_type, int(season or 0), int(episode or 0))).fetchone()
         return dict(row) if row else None
     finally:
         db.close()
@@ -45,7 +45,7 @@ def save(tmdb_id, media_type, position, duration, season=None, episode=None,
         if completed:
             db.execute('''DELETE FROM progress WHERE tmdb_id=? AND media_type=?
                 AND season_number IS ? AND episode_number IS ?''',
-                (int(tmdb_id), media_type, season, episode))
+                (int(tmdb_id), media_type, int(season or 0), int(episode or 0)))
         else:
             db.execute('''INSERT INTO progress
                 (tmdb_id, media_type, season_number, episode_number, title,
@@ -55,7 +55,7 @@ def save(tmdb_id, media_type, position, duration, season=None, episode=None,
                 DO UPDATE SET title=excluded.title, original_title=excluded.original_title,
                  year=excluded.year, position_seconds=excluded.position_seconds,
                  duration_seconds=excluded.duration_seconds, updated_at=excluded.updated_at''',
-                (int(tmdb_id), media_type, season, episode, title or '', original_title or '',
+                (int(tmdb_id), media_type, int(season or 0), int(episode or 0), title or '', original_title or '',
                  str(year or ''), max(0, int(position)), max(0, int(duration or 0))))
         db.commit()
     finally:
@@ -65,7 +65,7 @@ def list_all():
     db = _connection()
     try:
         rows = db.execute('SELECT * FROM progress ORDER BY updated_at DESC').fetchall()
-        return [dict(row) for row in rows]
+        \n        result = [dict(row) for row in rows]\n        for row in result:\n            row['season_number'] = row['season_number'] or None\n            row['episode_number'] = row['episode_number'] or None\n        return result
     finally:
         db.close()
 
