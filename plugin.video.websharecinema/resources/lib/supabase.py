@@ -47,7 +47,7 @@ class Supabase:
     def sign_up(self):
         return self._request('/auth/v1/signup', 'POST', {'email': self.email, 'password': self.password}, authenticated=False)
 
-    def catalog(self, media_type=None, limit=80, audio_filter=None, sort='added')
+    def catalog(self, media_type=None, limit=80, audio_filter=None, sort='added'):
         requested = max(1, min(5000, int(limit)))
         page_size = 1000
         rows = []

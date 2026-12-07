@@ -138,7 +138,7 @@ def year_language_menu(year, media_type='movie'):
     xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
 
 
-def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None):
+def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added'):
     try:
         items = Supabase().catalog(media_type, 5000, audio_filter)
         if search:
@@ -150,7 +150,12 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             items = [x for x in items if wanted in [canonical_genre(g) for g in genres_from_entry(x)]]
         if year:
             items = [x for x in items if (x.get('release_date') or '')[:4] == str(year)]
-        items.sort(key=lambda x: (x.get('created_at') or ''), reverse=True)
+        if sort == 'rating':
+            items.sort(key=lambda x: float(x.get('vote_average') or 0), reverse=True)
+        elif sort == 'release':
+            items.sort(key=lambda x: (x.get('release_date') or ''), reverse=True)
+        else:
+            items.sort(key=lambda x: (x.get('created_at') or ''), reverse=True)
         xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATEADDED)
         xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_DATE)
         xbmcplugin.addSortMethod(HANDLE, xbmcplugin.SORT_METHOD_RATING)
@@ -180,10 +185,10 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             li = xbmcgui.ListItem(label=label)
             li.setInfo('video', {'title': title, 'plot': movie.get('overview') or '',
                 'year': int(year) if year.isdigit() else 0,
-                'premiered': movie.get('release_date') or '',
                 'mediatype': 'movie' if movie.get('media_type') == 'movie' else 'tvshow',
                 'genre': genres, 'duration': runtime * 60,
                 'rating': movie.get('vote_average') or 0,
+                'premiered': movie.get('release_date') or '',
                 'dateadded': movie.get('created_at') or ''})
             poster = movie.get('poster_path')
             art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
@@ -632,10 +637,9 @@ def availability(title, year='', tmdb_id='', media_type='movie',
                     break
         ranked = sorted(found.values(), key=language_sort_key)
         ranked = filter_language_variants(ranked)
-        if audio_filter == 'original':
-            ranked = [x for x in ranked if file_language_info(x.get('name', '')).get('original')]
-        elif audio_filter == 'cz':
-            ranked = [x for x in ranked if file_language_info(x.get('name', '')).get('cz_dub')]
+        if audio_filter:
+            ranked = [x for x in ranked if audio_filter in
+                      audio_language_info(x.get('name', '')).get('languages', [])]
         if show_quality_files(ranked, title, tmdb_id, media_type):
             return
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
@@ -716,7 +720,7 @@ def history():
 def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
-    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'))
+    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'added'))
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
     elif mode == 'years': year_menu(p.get('kind', 'movie'))
     elif mode == 'year_languages': year_language_menu(p.get('year', ''), p.get('kind', 'movie'))
