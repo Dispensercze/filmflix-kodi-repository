@@ -59,6 +59,8 @@ def human_size(value):
 
 def home():
     xbmcplugin.setContent(HANDLE, 'videos')
+    folder('Dabované novinky', 'news', audio='cz')
+    folder('Novinky Mix', 'news')
     folder('Filmy – všechny jazyky', 'catalog', kind='movie')
     folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
     folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
@@ -138,7 +140,7 @@ def year_language_menu(year, media_type='movie'):
     xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
 
 
-def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added'):
+def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added', news=False):
     try:
         items = Supabase().catalog(media_type, 5000, audio_filter)
         if search:
@@ -150,6 +152,25 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             items = [x for x in items if wanted in [canonical_genre(g) for g in genres_from_entry(x)]]
         if year:
             items = [x for x in items if (x.get('release_date') or '')[:4] == str(year)]
+        if news:
+            # Rolling three calendar months based on the actual release date.
+            today = datetime.date.today()
+            month_index = today.year * 12 + today.month - 1 - 3
+            cutoff_year, cutoff_month0 = divmod(month_index, 12)
+            cutoff_month = cutoff_month0 + 1
+            import calendar
+            cutoff_day = min(today.day, calendar.monthrange(cutoff_year, cutoff_month)[1])
+            cutoff = datetime.date(cutoff_year, cutoff_month, cutoff_day)
+            recent = []
+            for entry in items:
+                try:
+                    released = datetime.date.fromisoformat((entry.get('release_date') or '')[:10])
+                except (TypeError, ValueError):
+                    continue
+                if cutoff <= released <= today:
+                    recent.append(entry)
+            items = recent
+            sort = 'release'
         if sort == 'rating':
             items.sort(key=lambda x: float(x.get('vote_average') or 0), reverse=True)
         elif sort == 'release':
@@ -724,6 +745,7 @@ def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
     elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'added'))
+    elif mode == 'news': show_catalog('movie', audio_filter=p.get('audio'), sort='release', news=True)
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
     elif mode == 'years': year_menu(p.get('kind', 'movie'))
     elif mode == 'year_languages': year_language_menu(p.get('year', ''), p.get('kind', 'movie'))
