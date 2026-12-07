@@ -1,11 +1,11 @@
 from pathlib import Path
 import compileall, shutil, zipfile, hashlib, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
-VERSION = "1.8.8"
+VERSION = "1.8.9"
 REPOSITORY_ID = "repository.filmflix"
 REPOSITORY_VERSION = "1.0.2"
 
@@ -28,23 +28,50 @@ subprocess.run(
 for cache_dir in addon_out.rglob("__pycache__"):
     shutil.rmtree(cache_dir, ignore_errors=True)
 
-font_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+# Generate branded Filmflix artwork on every build.
+font_candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"]
 font_path = next((p for p in font_candidates if Path(p).exists()), None)
-font = ImageFont.truetype(font_path, 72) if font_path else ImageFont.load_default()
-for name, size in [("icon.png", (512, 512)), ("fanart.jpg", (1280, 720))]:
-    im = Image.new("RGB", size, (4, 4, 8))
-    d = ImageDraw.Draw(im)
+
+def make_artwork(size, fanart=False):
     w, h = size
-    d.polygon([(0, h), (int(w * .22), 0), (int(w * .43), 0), (int(w * .15), h)], fill=(30, 0, 4))
-    d.polygon([(int(w * .72), 0), (w, 0), (w, h), (int(w * .88), h)], fill=(16, 0, 5))
-    d.rectangle((int(w * .04), int(h * .12), int(w * .96), int(h * .88)), fill=(0, 0, 0))
-    label = "FILMFLIX"
-    bbox = d.textbbox((0, 0), label, font=font)
-    d.text(((w - (bbox[2] - bbox[0])) / 2, (h - (bbox[3] - bbox[1])) / 2), label, fill=(229, 9, 20), font=font)
-    if name.endswith(".png"):
-        im.save(addon_out / "resources" / name, optimize=True)
-    else:
-        im.save(addon_out / "resources" / name, quality=88, optimize=True)
+    im = Image.new("RGB", size, (3, 5, 14))
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            glow = max(0.0, 1.0 - (((x-w*.52)/(w*.72))**2 + ((y-h*.53)/(h*.85))**2))
+            px[x, y] = (3 + int(30*glow), 5, 14 + int(20*glow))
+    d = ImageDraw.Draw(im, "RGBA")
+    rail = max(3, int(min(w,h)*.018))
+    for y0 in (int(h*.08), int(h*.88)):
+        d.line((0,y0,w,y0+int(h*.08)), fill=(30,95,160,100), width=rail)
+        for x in range(0,w,max(22,int(w*.055))):
+            d.rounded_rectangle((x,y0-rail*2,x+int(w*.025),y0+rail*2), radius=3, fill=(70,125,190,115))
+    d.arc((int(w*.06),int(h*.18),int(w*.94),int(h*.83)), 190, 350, fill=(245,20,35,220), width=max(2,int(h*.008)))
+    cx, cy = int(w*.5), int(h*(.34 if fanart else .36))
+    r = int(min(w,h)*(.19 if fanart else .25))
+    d.polygon([(cx-r*.62,cy-r),(cx+r,cy),(cx-r*.62,cy+r)], fill=(235,15,32,255))
+    d.polygon([(cx-r*.37,cy-r*.58),(cx+r*.48,cy),(cx-r*.37,cy+r*.58)], fill=(8,12,24,255))
+    font_size = int(h*.17)
+    font = ImageFont.truetype(font_path,font_size) if font_path else ImageFont.load_default()
+    left, right = "FILM", "FLIX"
+    b1, b2 = d.textbbox((0,0),left,font=font), d.textbbox((0,0),right,font=font)
+    gap = int(font_size*.02)
+    total = (b1[2]-b1[0])+(b2[2]-b2[0])+gap
+    x0, ty = (w-total)//2, int(h*(.62 if fanart else .68))
+    d.text((x0,ty),left,font=font,fill=(238,242,248,255),stroke_width=max(1,font_size//90),stroke_fill=(90,100,120,255))
+    x2 = x0+(b1[2]-b1[0])+gap
+    d.text((x2,ty),right,font=font,fill=(245,20,35,255),stroke_width=max(1,font_size//90),stroke_fill=(100,0,10,255))
+    if fanart:
+        subfont = ImageFont.truetype(font_path,max(12,int(h*.045))) if font_path else ImageFont.load_default()
+        subtitle = "FILMY   |   SERIALY   |   NOVINKY"
+        bb = d.textbbox((0,0),subtitle,font=subfont)
+        d.text(((w-(bb[2]-bb[0]))/2,int(h*.82)),subtitle,font=subfont,fill=(225,230,240,235))
+    return im
+
+resources = addon_out / "resources"
+resources.mkdir(parents=True, exist_ok=True)
+make_artwork((512,512), False).save(resources / "icon.png", optimize=True)
+make_artwork((1280,720), True).save(resources / "fanart.jpg", quality=92, optimize=True)
 
 addon_zip_path = addon_out / f"{ADDON_ID}-{VERSION}.zip"
 with zipfile.ZipFile(addon_zip_path, "w", zipfile.ZIP_DEFLATED) as z:
