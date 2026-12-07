@@ -60,21 +60,34 @@ def human_size(value):
 
 def home():
     xbmcplugin.setContent(HANDLE, 'videos')
-    folder('Dabované novinky', 'news', audio='cz')
-    folder('Novinky Mix', 'news')
-    folder('CZ/SK Produkce', 'catalog', kind='movie', production='czsk')
-    folder('Rozehrané filmy a seriály', 'continue_watching')
-    folder('Filmy – všechny jazyky', 'catalog', kind='movie')
-    folder('Filmy CZ – český dabing', 'catalog', kind='movie', audio='cz')
-    folder('Filmy EN – anglický zvuk', 'catalog', kind='movie', audio='en')
-    folder('Filmy podle žánru', 'genres', kind='movie')
-    folder('Filmy podle roku', 'years', kind='movie')
-    folder('Seriály – všechny jazyky', 'catalog', kind='tv')
-    folder('Seriály CZ – český dabing', 'catalog', kind='tv', audio='cz')
-    folder('Seriály EN – anglický zvuk', 'catalog', kind='tv', audio='en')
-    folder('Seriály podle žánru', 'genres', kind='tv')
-    folder('Vyhledat soubor ve Webshare', 'ws_search')
-    folder('Nastavení', 'settings')
+    folder('[COLOR E53935]▣[/COLOR]  FILMY', 'films')
+    folder('[COLOR 2196F3]▤[/COLOR]  SERIÁLY', 'series')
+    folder('[COLOR 43A047]▶[/COLOR]  ROZEHRANÉ FILMY', 'continue_movies')
+    folder('[COLOR 00ACC1]▣[/COLOR]  ROZEHRANÉ SERIÁLY', 'continue_series')
+    folder('[COLOR B0BEC5]⌕[/COLOR]  VYHLEDAT VE WEBSHARE', 'ws_search')
+    folder('[COLOR 90A4AE]⚙[/COLOR]  NASTAVENÍ', 'settings')
+    xbmcplugin.endOfDirectory(HANDLE)
+
+
+def films_menu():
+    xbmcplugin.setContent(HANDLE, 'videos')
+    folder('[COLOR E0E0E0]▣[/COLOR]  Všechny filmy', 'catalog', kind='movie')
+    folder('[COLOR E53935]●[/COLOR]  České znění', 'catalog', kind='movie', audio='cz')
+    folder('[COLOR 2196F3]●[/COLOR]  Anglické znění', 'catalog', kind='movie', audio='en')
+    folder('[COLOR FF9800]◆[/COLOR]  Filmy podle žánru', 'genres', kind='movie')
+    folder('[COLOR B0BEC5]◷[/COLOR]  Filmy podle roku', 'years', kind='movie')
+    folder('[COLOR FF9800]★[/COLOR]  CZ/SK Produkce', 'catalog', kind='movie', production='czsk')
+    folder('[COLOR AB47BC]♫[/COLOR]  Dabované novinky', 'news', audio='cz')
+    folder('[COLOR FDD835]✦[/COLOR]  Novinky Mix', 'news')
+    xbmcplugin.endOfDirectory(HANDLE)
+
+
+def series_menu():
+    xbmcplugin.setContent(HANDLE, 'tvshows')
+    folder('[COLOR E0E0E0]▤[/COLOR]  Všechny seriály', 'catalog', kind='tv')
+    folder('[COLOR E53935]●[/COLOR]  České znění', 'catalog', kind='tv', audio='cz')
+    folder('[COLOR 2196F3]●[/COLOR]  Anglické znění', 'catalog', kind='tv', audio='en')
+    folder('[COLOR FF9800]◆[/COLOR]  Seriály podle žánru', 'genres', kind='tv')
     xbmcplugin.endOfDirectory(HANDLE)
 
 def keyboard(heading, default=''):
@@ -699,10 +712,12 @@ def direct_search():
         xbmcgui.Dialog().ok('Filmflix', str(exc))
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
-def continue_watching():
+def continue_watching(media_type=None):
     try:
         rows = local_progress.list_all()
-        xbmcplugin.setContent(HANDLE, 'videos')
+        if media_type:
+            rows = [row for row in rows if row.get('media_type') == media_type]
+        xbmcplugin.setContent(HANDLE, 'episodes' if media_type == 'tv' else 'movies')
         for row in rows:
             title = row.get('title') or 'Titul %s' % row.get('tmdb_id')
             season, episode = row.get('season_number'), row.get('episode_number')
@@ -711,8 +726,9 @@ def continue_watching():
             pct = int(position * 100 / duration) if duration > 0 else 0
             if row.get('media_type') == 'tv' and season is not None and episode is not None:
                 label = '%s  •  S%02dE%02d  •  %d %%' % (title, int(season), int(episode), pct)
-                target = url_for(mode='season', season=season, title=title,
-                                 original_title=row.get('original_title') or '', tmdb_id=row['tmdb_id'])
+                target = url_for(mode='episode_quality', season=season, episode=episode,
+                                 title=title, original_title=row.get('original_title') or '',
+                                 tmdb_id=row['tmdb_id'])
             else:
                 label = '%s  •  %d %%' % (title, pct)
                 target = url_for(mode='availability', title=title,
@@ -725,11 +741,12 @@ def continue_watching():
                 mode='clear_progress', tmdb_id=row['tmdb_id'], kind=row['media_type'],
                 season=season if season is not None else '', episode=episode if episode is not None else ''))])
             xbmcplugin.addDirectoryItem(HANDLE, target, li, True)
+        if not rows:
+            xbmcgui.Dialog().notification('Filmflix', 'Zatím tu nic rozehraného není.', xbmcgui.NOTIFICATION_INFO, 4000)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Rozehrané: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
-
 
 def clear_progress(tmdb_id, media_type, season=None, episode=None):
     try:
@@ -782,6 +799,10 @@ def history():
 def main():
     p = params(); mode = p.get('mode', 'home')
     if mode == 'home': home()
+    elif mode == 'films': films_menu()
+    elif mode == 'series': series_menu()
+    elif mode == 'continue_movies': continue_watching('movie')
+    elif mode == 'continue_series': continue_watching('tv')
     elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'added'), production=p.get('production'))
     elif mode == 'news': show_catalog('movie', audio_filter=p.get('audio'), sort='release', news=True)
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
