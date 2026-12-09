@@ -56,7 +56,7 @@ class Supabase:
             offset = len(rows)
             order = ('created_at.desc.nullslast,tmdb_id.desc'
                      if sort == 'added' else 'release_date.desc.nullslast,tmdb_id.desc')
-            query = ('?select=*&webshare_available=eq.true'
+            query = ('?select=*&or=(webshare_available.eq.true,is_manual.eq.true)'
                      '&order=%s&limit=%d&offset=%d') % (urllib.parse.quote(order, safe=',.'), current, offset)
             if media_type in ('movie', 'tv'):
                 query += '&media_type=eq.' + media_type
