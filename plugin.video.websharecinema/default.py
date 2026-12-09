@@ -673,13 +673,13 @@ def availability(title, year='', tmdb_id='', media_type='movie',
         try:
             catalog_rows = Supabase().catalog(media_type, 5000)
             custom = next((x for x in catalog_rows if str(x.get('tmdb_id')) == str(tmdb_id) and x.get('media_type') == media_type), None)
-            custom_url = ((custom or {}).get('metadata') or {}).get('custom_stream_url')
-            if custom_url:
-                li = xbmcgui.ListItem(label='Přehrát vlastní přímý odkaz')
-                li.setInfo('video', {'title': title, 'mediatype': 'movie'})
+            custom_ident = ((custom or {}).get('metadata') or {}).get('custom_webshare_ident')
+            if custom_ident:
+                li = xbmcgui.ListItem(label='Přehrát vlastní soubor ve Webshare')
+                li.setInfo('video', {'title': title, 'mediatype': 'episode' if media_type == 'tv' else 'movie'})
                 li.setArt({'thumb': (custom or {}).get('poster_path') or 'DefaultVideo.png'})
                 li.setProperty('IsPlayable', 'true')
-                xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play_url', stream_url=custom_url, name=title, tmdb_id=tmdb_id, kind=media_type), li, False)
+                xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='play', ident=custom_ident, name=title, tmdb_id=tmdb_id, kind=media_type, catalog_title=title), li, False)
                 xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
                 return
         except Exception as custom_error:
@@ -833,24 +833,6 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
         xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
 
-def play_url(stream_url, name, tmdb_id='', media_type='movie'):
-    try:
-        if not stream_url or not stream_url.startswith(('http://', 'https://')):
-            raise WebshareError('Vlastní streamovací URL není platná.')
-        item = xbmcgui.ListItem(path=stream_url)
-        item.setInfo('video', {'title': name or 'Video', 'mediatype': 'movie' if media_type == 'movie' else 'video'})
-        item.setProperty('IsPlayable', 'true')
-        try:
-            tag = item.getVideoInfoTag()
-            tag.setTitle(name or 'Video')
-            if tmdb_id: tag.setUniqueID(str(tmdb_id), 'tmdb')
-            tag.setMediaType('movie' if media_type == 'movie' else 'video')
-        except Exception: pass
-        xbmcplugin.setResolvedUrl(HANDLE, True, item)
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Filmflix', 'Vlastní odkaz: %s' % exc)
-        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
-
 def favorites():
     try:
         api = cloud(True)
@@ -910,7 +892,7 @@ def main():
     elif mode == 'continue_watching': continue_watching()
     elif mode == 'clear_progress': clear_progress(p.get('tmdb_id'), p.get('kind', 'movie'), p.get('season') or None, p.get('episode') or None)
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('season', ''), p.get('episode', ''), p.get('catalog_title', ''))
-    elif mode == 'play_url': play_url(p.get('stream_url', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'))
+
     elif mode == 'settings': ADDON.openSettings(); xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
     else: home()
 
