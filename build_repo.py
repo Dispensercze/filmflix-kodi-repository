@@ -5,8 +5,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
-VERSION = "1.8.17"
-# Filmflix 1.8.17: restore Webshare playback and retain TMDB identity for local progress.
+VERSION = "1.8.18"
+# Filmflix 1.8.18: register Kodi device usage in the Filmflix admin dashboard.
 REPOSITORY_ID = "repository.filmflix"
 REPOSITORY_VERSION = "1.0.2"
 
