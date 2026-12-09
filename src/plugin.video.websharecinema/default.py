@@ -253,9 +253,10 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
                 'premiered': movie.get('release_date') or '',
                 'dateadded': movie.get('created_at') or ''})
             poster = movie.get('poster_path')
-            art = 'https://image.tmdb.org/t/p/w500' + poster if poster else 'DefaultVideo.png'
-            li.setArt({'thumb': art, 'poster': art,
-                'fanart': 'https://image.tmdb.org/t/p/w1280' + movie['backdrop_path'] if movie.get('backdrop_path') else art})
+            art = (poster if str(poster).startswith(('http://', 'https://')) else 'https://image.tmdb.org/t/p/w500' + poster) if poster else 'DefaultVideo.png'
+            backdrop = movie.get('backdrop_path')
+            fanart = (backdrop if str(backdrop).startswith(('http://', 'https://')) else 'https://image.tmdb.org/t/p/w1280' + backdrop) if backdrop else art
+            li.setArt({'thumb': art, 'poster': art, 'fanart': fanart})
             li.setProperty('IsPlayable', 'false')
             xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability',
                 tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title,
