@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import time, urllib.parse
 import xbmc, xbmcaddon
-from resources.lib import local_progress
+from resources.lib import local_progress, device
 
 ADDON = xbmcaddon.Addon()
 PLUGIN_ID = 'plugin.video.websharecinema'
@@ -120,9 +120,14 @@ class ProgressPlayer(xbmc.Player):
             xbmc.log('Filmflix local progress save: %s' % exc, xbmc.LOGWARNING)
 
 def run():
+    device.ping(launch=True)
+    last_device_ping = time.time()
     player = ProgressPlayer()
     monitor = xbmc.Monitor()
     while not monitor.abortRequested():
+        if time.time() - last_device_ping >= 1800:
+            device.ping(launch=False)
+            last_device_ping = time.time()
         if player.isPlaying():
             if player.identity is None:
                 player._start_item()

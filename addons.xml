@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addons>
-<addon id="plugin.video.websharecinema" name="Filmflix" version="1.8.17" provider-name="Filmflix">
+<addon id="plugin.video.websharecinema" name="Filmflix" version="1.8.18" provider-name="Filmflix">
   <requires><import addon="xbmc.python" version="3.0.0" /></requires>
   <extension point="xbmc.service" library="service.py" start="startup" />
   <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
