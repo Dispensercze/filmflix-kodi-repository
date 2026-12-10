@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
-from resources.lib.webshare import Webshare, WebshareError
+from resources.lib.webshare_broker import WebshareBroker, WebshareError
+from resources.lib import device
 from resources.lib.supabase import Supabase, SupabaseError
 from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename
 from resources.lib import local_progress
@@ -31,8 +32,10 @@ def webshare():
         xbmcgui.Dialog().ok('Filmflix', 'Nejprve zadej uživatelské jméno a heslo Webshare v Nastavení doplňku.')
         ADDON.openSettings()
         return None
-    api = Webshare(username, password, force_https=ADDON.getSettingBool('force_https'))
-    api.login()
+    api = WebshareBroker(device.get_device_key(), force_https=ADDON.getSettingBool('force_https'))
+    status = api.status()
+    if not status.get('connected'):
+        api.connect(username, password)
     return api
 
 
