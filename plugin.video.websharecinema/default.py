@@ -176,9 +176,9 @@ def is_czsk_production(entry):
                 or production_countries.intersection(normalized_countries))
 
 
-def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='added', news=False, production=None):
+def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, year=None, sort='release', news=False, production=None):
     try:
-        items = Supabase().catalog(media_type, 5000, audio_filter)
+        items = Supabase().catalog(media_type, 5000, audio_filter, sort='release')
         # Czech/Slovak/Czechoslovak productions belong only in their dedicated category.
         if production == 'czsk':
             items = [entry for entry in items if is_czsk_production(entry)]
@@ -220,7 +220,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             items.sort(key=lambda x: (x.get('created_at') or ''), reverse=True)
         # Use the Kodi video-rating constant when available. Some Kodi builds
         # do not expose SORT_METHOD_RATING and would abort catalog loading.
-        for sort_name in ('SORT_METHOD_DATEADDED', 'SORT_METHOD_DATE', 'SORT_METHOD_VIDEO_RATING'):
+        for sort_name in ('SORT_METHOD_PREMIERED', 'SORT_METHOD_DATE', 'SORT_METHOD_VIDEO_RATING'):
             sort_value = getattr(xbmcplugin, sort_name, None)
             if sort_value is not None:
                 xbmcplugin.addSortMethod(HANDLE, sort_value)
