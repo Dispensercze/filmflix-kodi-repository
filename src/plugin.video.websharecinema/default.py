@@ -196,7 +196,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
         if news:
             # Rolling three calendar months based on the actual release date.
             today = datetime.date.today()
-            month_index = today.year * 12 + today.month - 1 - 3
+            month_index = today.year * 12 + today.month - 1 - 6
             cutoff_year, cutoff_month0 = divmod(month_index, 12)
             cutoff_month = cutoff_month0 + 1
             import calendar
