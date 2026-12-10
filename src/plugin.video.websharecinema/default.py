@@ -220,10 +220,10 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             items.sort(key=lambda x: (x.get('created_at') or ''), reverse=True)
         # Use the Kodi video-rating constant when available. Some Kodi builds
         # do not expose SORT_METHOD_RATING and would abort catalog loading.
-        for sort_name in ('SORT_METHOD_PREMIERED', 'SORT_METHOD_DATE', 'SORT_METHOD_VIDEO_RATING'):
-            sort_value = getattr(xbmcplugin, sort_name, None)
-            if sort_value is not None:
-                xbmcplugin.addSortMethod(HANDLE, sort_value)
+        # Keep Kodi's default catalog order aligned with the release-date order.
+        premiered_sort = getattr(xbmcplugin, 'SORT_METHOD_PREMIERED', None)
+        if premiered_sort is not None:
+            xbmcplugin.addSortMethod(HANDLE, premiered_sort)
         for movie in items:
             title = display_title(movie)
             year = (movie.get('release_date') or '')[:4]
@@ -883,7 +883,7 @@ def main():
     elif mode == 'series': series_menu()
     elif mode == 'continue_movies': continue_watching('movie')
     elif mode == 'continue_series': continue_watching('tv')
-    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'added'), production=p.get('production'))
+    elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'release'), production=p.get('production'))
     elif mode == 'news': show_catalog('movie', audio_filter=p.get('audio'), sort='release', news=True)
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
     elif mode == 'years': year_menu(p.get('kind', 'movie'))
