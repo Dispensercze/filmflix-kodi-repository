@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
-VERSION = (SRC / ADDON_ID / "addon.xml").read_text(encoding="utf-8").split('version="', 1)[1].split('"', 1)[0]
+VERSION = (SRC / ADDON_ID / "addon.xml").read_text(encoding="utf-8").split("<addon ", 1)[1].split('version="', 1)[1].split('"', 1)[0]
 # Filmflix 1.8.19: include manually added catalog titles and custom artwork.
 REPOSITORY_ID = "repository.filmflix"
 REPOSITORY_VERSION = "1.0.2"
