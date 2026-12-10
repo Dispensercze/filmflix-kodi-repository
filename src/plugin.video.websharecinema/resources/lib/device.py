@@ -13,7 +13,7 @@ ADDON = xbmcaddon.Addon()
 BROKER_URL = 'https://hqnetgsadbtljrzkchnk.supabase.co/functions/v1/webshare-broker'
 
 
-def _device_key():
+def get_device_key():
     profile = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
     if not xbmcvfs.exists(profile):
         xbmcvfs.mkdirs(profile)
@@ -54,7 +54,7 @@ def ping(launch=False):
             headers={
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
-                'x-filmflix-device': _device_key()
+                'x-filmflix-device': get_device_key()
             },
             method='POST'
         )
