@@ -8,6 +8,7 @@ from resources.lib.catalog import parse_episode_file, quality_label, canonical_g
 from resources.lib import local_progress
 
 ADDON = xbmcaddon.Addon()
+DIRECTORY_ITEMS = set()
 HANDLE = int(sys.argv[1])
 BASE = sys.argv[0]
 
@@ -46,9 +47,12 @@ def url_for(**kwargs):
     return BASE + '?' + urllib.parse.urlencode(kwargs)
 
 def folder(label, mode, **kwargs):
+    # Keep Kodi's native white text and default folder artwork.
+    key = (label, mode, tuple(sorted(kwargs.items())))
+    if key in DIRECTORY_ITEMS:
+        return
+    DIRECTORY_ITEMS.add(key)
     item = xbmcgui.ListItem(label=label)
-    icon = ADDON.getAddonInfo('icon') or 'DefaultFolder.png'
-    item.setArt({'icon': icon, 'thumb': icon, 'poster': icon})
     xbmcplugin.addDirectoryItem(HANDLE, url_for(mode=mode, **kwargs), item, True)
 
 def human_size(value):
@@ -63,37 +67,37 @@ def human_size(value):
 
 def home():
     xbmcplugin.setContent(HANDLE, 'videos')
-    folder('[COLOR E53935]▣[/COLOR]  FILMY', 'films')
-    folder('[COLOR 2196F3]▤[/COLOR]  SERIÁLY', 'series')
-    folder('[COLOR 43A047]▶[/COLOR]  ROZEHRANÉ FILMY', 'continue_movies')
-    folder('[COLOR 00ACC1]▣[/COLOR]  ROZEHRANÉ SERIÁLY', 'continue_series')
-    folder('[COLOR B0BEC5]⌕[/COLOR]  VYHLEDAT VE WEBSHARE', 'ws_search')
-    folder('[COLOR FDD835]★[/COLOR]  OBLÍBENÉ', 'favorites')
-    folder('[COLOR 90A4AE]◷[/COLOR]  HISTORIE', 'history')
-    folder('[COLOR 90A4AE]⚙[/COLOR]  NASTAVENÍ', 'settings')
+    folder('FILMY', 'films')
+    folder('SERIÁLY', 'series')
+    folder('ROZEHRANÉ FILMY', 'continue_movies')
+    folder('ROZEHRANÉ SERIÁLY', 'continue_series')
+    folder('VYHLEDAT VE WEBSHARE', 'ws_search')
+    folder('OBLÍBENÉ', 'favorites')
+    folder('HISTORIE', 'history')
+    folder('NASTAVENÍ', 'settings')
     xbmcplugin.endOfDirectory(HANDLE, succeeded=True, cacheToDisc=False)
 
 
 def films_menu():
     xbmcplugin.setContent(HANDLE, 'videos')
-    folder('[COLOR E0E0E0]▣[/COLOR]  Všechny filmy', 'catalog', kind='movie')
-    folder('[COLOR FF9800]★  NEJLÉPE HODNOCENÉ CZ/SK[/COLOR]', 'catalog', kind='movie', audio='cz', sort='rating', production='all')
-    folder('[COLOR 2196F3]★  NEJLÉPE HODNOCENÉ ENG[/COLOR]', 'catalog', kind='movie', audio='en', sort='rating')
-    folder('[COLOR AB47BC]♫[/COLOR]  Dabované novinky', 'news', audio='cz')
-    folder('[COLOR FDD835]✦[/COLOR]  Novinky Mix', 'news')
-    folder('[COLOR E53935]●[/COLOR]  Filmy s českým dabingem', 'catalog', kind='movie', audio='cz')
-    folder('[COLOR 2196F3]●[/COLOR]  Cizojazyčné filmy', 'catalog', kind='movie', audio='en')
-    folder('[COLOR FF9800]★[/COLOR]  CZ/SK produkce', 'catalog', kind='movie', production='czsk')
-    folder('[COLOR 9C27B0]◆[/COLOR]  Podle žánru', 'genres', kind='movie')
-    folder('[COLOR B0BEC5]◷[/COLOR]  Podle roku', 'years', kind='movie')
+    folder('Všechny filmy', 'catalog', kind='movie')
+    folder('NEJLÉPE HODNOCENÉ CZ/SK', 'catalog', kind='movie', audio='cz', sort='rating', production='all')
+    folder('NEJLÉPE HODNOCENÉ ENG', 'catalog', kind='movie', audio='en', sort='rating')
+    folder('Dabované novinky', 'news', audio='cz')
+    folder('Novinky Mix', 'news')
+    folder('Filmy s českým dabingem', 'catalog', kind='movie', audio='cz')
+    folder('Cizojazyčné filmy', 'catalog', kind='movie', audio='en')
+    folder('CZ/SK produkce', 'catalog', kind='movie', production='czsk')
+    folder('Podle žánru', 'genres', kind='movie')
+    folder('Podle roku', 'years', kind='movie')
     xbmcplugin.endOfDirectory(HANDLE, succeeded=True, cacheToDisc=False)
 
 def series_menu():
     xbmcplugin.setContent(HANDLE, 'tvshows')
-    folder('[COLOR E0E0E0]▤[/COLOR]  Všechny seriály', 'catalog', kind='tv')
-    folder('[COLOR E53935]●[/COLOR]  České znění', 'catalog', kind='tv', audio='cz')
-    folder('[COLOR 2196F3]●[/COLOR]  Anglické znění', 'catalog', kind='tv', audio='en')
-    folder('[COLOR FF9800]◆[/COLOR]  Seriály podle žánru', 'genres', kind='tv')
+    folder('Všechny seriály', 'catalog', kind='tv')
+    folder('České znění', 'catalog', kind='tv', audio='cz')
+    folder('Anglické znění', 'catalog', kind='tv', audio='en')
+    folder('Seriály podle žánru', 'genres', kind='tv')
     xbmcplugin.endOfDirectory(HANDLE, succeeded=True, cacheToDisc=False)
 
 def keyboard(heading, default=''):
