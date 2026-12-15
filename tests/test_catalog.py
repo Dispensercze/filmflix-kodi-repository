@@ -1,15 +1,22 @@
 import os
 import sys
 import unittest
+import datetime
 
 LIB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
     'src', 'plugin.video.websharecinema', 'resources', 'lib'))
 sys.path.insert(0, LIB)
 
-from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename
+from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff
 
 
 class CatalogHelpersTest(unittest.TestCase):
+    def test_recent_release_cutoff_three_calendar_months(self):
+        self.assertEqual(recent_release_cutoff(datetime.date(2026, 12, 15), 3),
+                         datetime.date(2026, 9, 15))
+        self.assertEqual(recent_release_cutoff(datetime.date(2026, 5, 31), 3),
+                         datetime.date(2026, 2, 28))
+
     def test_sxxexx(self):
         self.assertEqual(parse_episode_file('Example.Show.S01E03.Title.1080p.mkv')[:2], (1, 3))
 
