@@ -4,7 +4,7 @@ import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare_broker import WebshareBroker, WebshareError
 from resources.lib import device
 from resources.lib.supabase import Supabase, SupabaseError
-from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename
+from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff
 from resources.lib import local_progress
 
 ADDON = xbmcaddon.Addon()
@@ -68,6 +68,8 @@ def home():
     folder('[COLOR 43A047]▶[/COLOR]  ROZEHRANÉ FILMY', 'continue_movies')
     folder('[COLOR 00ACC1]▣[/COLOR]  ROZEHRANÉ SERIÁLY', 'continue_series')
     folder('[COLOR B0BEC5]⌕[/COLOR]  VYHLEDAT VE WEBSHARE', 'ws_search')
+    folder('[COLOR FDD835]★[/COLOR]  OBLÍBENÉ', 'favorites')
+    folder('[COLOR 90A4AE]◷[/COLOR]  HISTORIE', 'history')
     folder('[COLOR 90A4AE]⚙[/COLOR]  NASTAVENÍ', 'settings')
     xbmcplugin.endOfDirectory(HANDLE)
 
@@ -196,12 +198,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
         if news:
             # Rolling three calendar months based on the actual release date.
             today = datetime.date.today()
-            month_index = today.year * 12 + today.month - 1 - 6
-            cutoff_year, cutoff_month0 = divmod(month_index, 12)
-            cutoff_month = cutoff_month0 + 1
-            import calendar
-            cutoff_day = min(today.day, calendar.monthrange(cutoff_year, cutoff_month)[1])
-            cutoff = datetime.date(cutoff_year, cutoff_month, cutoff_day)
+            cutoff = recent_release_cutoff(today, months=3)
             recent = []
             for entry in items:
                 try:
@@ -261,6 +258,10 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             fanart = (backdrop if str(backdrop).startswith(('http://', 'https://')) else 'https://image.tmdb.org/t/p/w1280' + backdrop) if backdrop else art
             li.setArt({'thumb': art, 'poster': art, 'fanart': fanart})
             li.setProperty('IsPlayable', 'false')
+            li.addContextMenuItems([
+                ('Přidat do oblíbených', 'RunPlugin(%s)' % url_for(
+                    mode='add_fav', tmdb_id=movie['tmdb_id'], kind=movie['media_type']))
+            ])
             xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability',
                 tmdb_id=movie['tmdb_id'], kind=movie['media_type'], title=title,
                 original_title=movie.get('original_title') or '', year=year,
@@ -800,6 +801,13 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
         if not api:
             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
             return
+        # Cloud history is optional; local playback must continue even if cloud is unavailable.
+        try:
+            cloud_api = cloud(required=False)
+            if cloud_api:
+                cloud_api.add_history(tmdb_id, media_type)
+        except Exception as history_error:
+            xbmc.log('Filmflix history update failed: %s' % history_error, xbmc.LOGWARNING)
         link = api.file_link(ident)
         if not link:
             raise WebshareError('Webshare neposkytlo streamovací odkaz.')
@@ -836,23 +844,48 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
         xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
 
+def add_favorite(tmdb_id, media_type):
+    try:
+        api = cloud(True)
+        if not api: return
+        api.add_favorite(tmdb_id, media_type)
+        notify('Přidáno do oblíbených')
+    except Exception as exc:
+        xbmcgui.Dialog().ok('Filmflix', 'Oblíbené: %s' % exc)
+
+def remove_favorite(tmdb_id, media_type):
+    try:
+        api = cloud(True)
+        if not api: return
+        api.remove_favorite(tmdb_id, media_type)
+        notify('Odebráno z oblíbených')
+        favorites()
+    except Exception as exc:
+        xbmcgui.Dialog().ok('Filmflix', 'Oblíbené: %s' % exc)
+
 def favorites():
     try:
         api = cloud(True)
         if not api: return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         rows = api.favorites()
-        all_titles = api.catalog(None, 1000)
+        all_titles = api.catalog(None, 5000)
         by_key = {(str(x.get('tmdb_id')), x.get('media_type')): x for x in all_titles}
         for fav in rows:
             movie = by_key.get((str(fav.get('tmdb_id')), fav.get('media_type')))
             if not movie: continue
-            title = movie.get('title') or 'Titul'
+            title = display_title(movie)
+            kind = movie.get('media_type') or fav.get('media_type') or 'movie'
+            year = (movie.get('release_date') or '')[:4]
             li = xbmcgui.ListItem(label=title)
             li.setInfo('video', {'title': title, 'plot': movie.get('overview') or ''})
-            if movie.get('poster_path'): li.setArt({'thumb': 'https://image.tmdb.org/t/p/w500' + movie['poster_path']})
-            li.addContextMenuItems([('Odebrat z oblíbených', 'RunPlugin(%s)' % url_for(mode='remove_fav', tmdb_id=fav['tmdb_id'], kind=fav['media_type']))])
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', title=title, year=(movie.get('release_date') or '')[:4]), li, True)
-        xbmcplugin.endOfDirectory(HANDLE)
+            if movie.get('poster_path'):
+                li.setArt({'thumb': 'https://image.tmdb.org/t/p/w500' + movie['poster_path']})
+            li.addContextMenuItems([('Odebrat z oblíbených', 'RunPlugin(%s)' % url_for(
+                mode='remove_fav', tmdb_id=fav['tmdb_id'], kind=kind))])
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability',
+                title=title, original_title=movie.get('original_title') or '',
+                year=year, tmdb_id=fav['tmdb_id'], kind=kind), li, True)
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Oblíbené: %s' % exc)
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
@@ -870,7 +903,10 @@ def history():
             title = movie.get('title') or 'Titul'
             li = xbmcgui.ListItem(label=title)
             li.setInfo('video', {'title': title, 'plot': movie.get('overview') or ''})
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability', title=title), li, True)
+            xbmcplugin.addDirectoryItem(HANDLE, url_for(mode='availability',
+                title=title, original_title=movie.get('original_title') or '',
+                year=(movie.get('release_date') or '')[:4],
+                tmdb_id=row['tmdb_id'], kind=row['media_type']), li, True)
         xbmcplugin.endOfDirectory(HANDLE)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Historie: %s' % exc)
@@ -892,6 +928,10 @@ def main():
     elif mode == 'episode_quality': episode_quality(p.get('season', 1), p.get('episode', 1), p.get('title', 'Seriál'), p.get('tmdb_id', ''), p.get('audio', ''))
     elif mode == 'ws_search': direct_search()
     elif mode == 'availability': availability(p.get('title', 'Video'), p.get('year', ''), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('original_title', ''), p.get('audio', ''))
+    elif mode == 'favorites': favorites()
+    elif mode == 'history': history()
+    elif mode == 'add_fav': add_favorite(p.get('tmdb_id'), p.get('kind', 'movie'))
+    elif mode == 'remove_fav': remove_favorite(p.get('tmdb_id'), p.get('kind', 'movie'))
     elif mode == 'continue_watching': continue_watching()
     elif mode == 'clear_progress': clear_progress(p.get('tmdb_id'), p.get('kind', 'movie'), p.get('season') or None, p.get('episode') or None)
     elif mode == 'play': play(p.get('ident', ''), p.get('name', 'Video'), p.get('tmdb_id', ''), p.get('kind', 'movie'), p.get('season', ''), p.get('episode', ''), p.get('catalog_title', ''))
