@@ -6,9 +6,9 @@ ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
 VERSION = (SRC / ADDON_ID / "addon.xml").read_text(encoding="utf-8").split("<addon ", 1)[1].split('version="', 1)[1].split('"', 1)[0]
-# Filmflix 1.8.19: include manually added catalog titles and custom artwork.
+# Filmflix release builder: package the current add-on and repository versions.
 REPOSITORY_ID = "repository.filmflix"
-REPOSITORY_VERSION = "1.0.2"
+REPOSITORY_VERSION = "1.0.3"
 
 addon_src = SRC / ADDON_ID
 addon_out = ROOT / ADDON_ID
