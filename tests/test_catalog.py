@@ -7,10 +7,21 @@ LIB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
     'src', 'plugin.video.websharecinema', 'resources', 'lib'))
 sys.path.insert(0, LIB)
 
-from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff
+from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies
 
 
 class CatalogHelpersTest(unittest.TestCase):
+    def test_recommended_movies_filter_and_order(self):
+        items = [
+            {'media_type': 'movie', 'vote_average': 7.2, 'title': 'Below threshold'},
+            {'media_type': 'movie', 'vote_average': 7.3, 'title': 'Threshold'},
+            {'media_type': 'movie', 'vote_average': 8.6, 'title': 'Top rated'},
+            {'media_type': 'tv', 'vote_average': 9.9, 'title': 'Series'},
+            {'media_type': 'movie', 'vote_average': None, 'title': 'No rating'},
+        ]
+        result = recommended_movies(items)
+        self.assertEqual([x['title'] for x in result], ['Top rated', 'Threshold'])
+
     def test_recent_release_cutoff_six_calendar_months(self):
         self.assertEqual(recent_release_cutoff(datetime.date(2026, 12, 15), 6),
                          datetime.date(2026, 6, 15))
