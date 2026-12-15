@@ -1,10 +1,10 @@
 # Filmflix Kodi Repository
 
-Oficiální aktualizační zdroj doplňku **Filmflix 2.0.0** pro Kodi 21.3 Omega.
+Oficiální aktualizační zdroj doplňku **Filmflix 2.0.1** pro Kodi 21.3 Omega.
 
-## Aktuální vydání: 2.0.0
+## Aktuální vydání: 2.0.1
 
-Verze 2.0.0 označuje hlavní milník projektu Filmflix. Zahrnuje přehlednější katalog a rozdělené kategorie nejlépe hodnocených filmů:
+Verze 2.0.1 navazuje na řadu 2.0 a publikuje opravené sestavení doplňku s aktuálním menu a kategoriemi nejlépe hodnocených filmů:
 
 - **NEJLÉPE HODNOCENÉ CZ/SK** – filmy označené českým nebo slovenským audiem.
 - **NEJLÉPE HODNOCENÉ ENG** – filmy označené anglickým audiem.
