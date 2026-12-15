@@ -16,6 +16,28 @@ def recent_release_cutoff(today, months=6):
 
 
 
+def recommended_movies(items, min_rating=7.3):
+    """Return only well-rated feature films, ordered by TMDB rating."""
+    selected = []
+    for entry in items or []:
+        if entry.get('media_type') != 'movie':
+            continue
+        try:
+            rating = float(entry.get('vote_average') or 0)
+        except (TypeError, ValueError):
+            continue
+        if rating >= float(min_rating):
+            selected.append(entry)
+    return sorted(
+        selected,
+        key=lambda entry: (
+            float(entry.get('vote_average') or 0),
+            str(entry.get('release_date') or '')
+        ),
+        reverse=True
+    )
+
+
 def _plain(value):
     value = unicodedata.normalize('NFKD', str(value or ''))
     value = ''.join(ch for ch in value if not unicodedata.combining(ch))

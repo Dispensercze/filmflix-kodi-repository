@@ -4,7 +4,7 @@ import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare_broker import WebshareBroker, WebshareError
 from resources.lib import device
 from resources.lib.supabase import Supabase, SupabaseError
-from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff
+from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies
 from resources.lib import local_progress
 
 ADDON = xbmcaddon.Addon()
@@ -77,6 +77,7 @@ def home():
 def films_menu():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('[COLOR E0E0E0]▣[/COLOR]  Všechny filmy', 'catalog', kind='movie')
+    folder('[COLOR FF9800]★  DOPORUČUJEME[/COLOR]', 'catalog', kind='movie', sort='rating')
     folder('[COLOR AB47BC]♫[/COLOR]  Dabované novinky', 'news', audio='cz')
     folder('[COLOR FDD835]✦[/COLOR]  Novinky Mix', 'news')
     folder('[COLOR E53935]●[/COLOR]  Filmy s českým dabingem', 'catalog', kind='movie', audio='cz')
@@ -186,6 +187,8 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
             items = [entry for entry in items if is_czsk_production(entry)]
         else:
             items = [entry for entry in items if not is_czsk_production(entry)]
+        if sort == 'rating':
+            items = recommended_movies(items)
         if search:
             needle = search.casefold()
             items = [x for x in items if needle in (x.get('title') or '').casefold()
