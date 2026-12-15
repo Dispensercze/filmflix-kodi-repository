@@ -5,7 +5,7 @@ import re
 import unicodedata
 import datetime
 
-def recent_release_cutoff(today, months=3):
+def recent_release_cutoff(today, months=6):
     """Return a calendar-month cutoff, clamping month-end dates safely."""
     import calendar
     month_index = today.year * 12 + today.month - 1 - int(months)
