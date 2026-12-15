@@ -5,7 +5,7 @@
   <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
   <extension point="xbmc.addon.metadata">
     <summary lang="cs_CZ">Filmflix 2.0 – filmový a seriálový katalog s osobním přehráváním přes Webshare</summary>
-    <description lang="cs_CZ">Hlavní verze Filmflix 2.0. Filmový a seriálový katalog se sdílenými metadaty, doporučenými filmy CZ/SK a ENG a osobním přehráváním přes Webshare.</description>
+    <description lang="cs_CZ">Hlavní verze Filmflix 2.0. Filmový a seriálový katalog se sdílenými metadaty, nejlépe hodnocenými filmy CZ/SK a ENG a osobním přehráváním přes Webshare.</description>
     <platform>all</platform><license>MIT</license><language>cs</language>
     <assets><icon>resources/icon.png</icon><fanart>resources/fanart.jpg</fanart></assets>
   </extension>
