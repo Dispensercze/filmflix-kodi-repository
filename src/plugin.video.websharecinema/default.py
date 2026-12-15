@@ -198,7 +198,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
         if news:
             # Rolling three calendar months based on the actual release date.
             today = datetime.date.today()
-            cutoff = recent_release_cutoff(today, months=3)
+            cutoff = recent_release_cutoff(today, months=6)
             recent = []
             for entry in items:
                 try:
