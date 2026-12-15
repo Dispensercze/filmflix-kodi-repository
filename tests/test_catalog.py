@@ -11,10 +11,10 @@ from catalog import parse_episode_file, quality_label, canonical_genre, genres_f
 
 
 class CatalogHelpersTest(unittest.TestCase):
-    def test_recent_release_cutoff_three_calendar_months(self):
-        self.assertEqual(recent_release_cutoff(datetime.date(2026, 12, 15), 3),
-                         datetime.date(2026, 9, 15))
-        self.assertEqual(recent_release_cutoff(datetime.date(2026, 5, 31), 3),
+    def test_recent_release_cutoff_six_calendar_months(self):
+        self.assertEqual(recent_release_cutoff(datetime.date(2026, 12, 15), 6),
+                         datetime.date(2026, 6, 15))
+        self.assertEqual(recent_release_cutoff(datetime.date(2026, 8, 31), 6),
                          datetime.date(2026, 2, 28))
 
     def test_sxxexx(self):
