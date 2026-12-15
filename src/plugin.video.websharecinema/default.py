@@ -71,14 +71,14 @@ def home():
     folder('[COLOR FDD835]★[/COLOR]  OBLÍBENÉ', 'favorites')
     folder('[COLOR 90A4AE]◷[/COLOR]  HISTORIE', 'history')
     folder('[COLOR 90A4AE]⚙[/COLOR]  NASTAVENÍ', 'settings')
-    xbmcplugin.endOfDirectory(HANDLE)
+    xbmcplugin.endOfDirectory(HANDLE, succeeded=True, cacheToDisc=False)
 
 
 def films_menu():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('[COLOR E0E0E0]▣[/COLOR]  Všechny filmy', 'catalog', kind='movie')
-    folder('[COLOR FF9800]★  DOPORUČUJEME CZ/SK[/COLOR]', 'catalog', kind='movie', audio='cz', sort='rating', production='all')
-    folder('[COLOR 2196F3]★  DOPORUČUJEME ENG[/COLOR]', 'catalog', kind='movie', audio='en', sort='rating')
+    folder('[COLOR FF9800]★  NEJLÉPE HODNOCENÉ CZ/SK[/COLOR]', 'catalog', kind='movie', audio='cz', sort='rating', production='all')
+    folder('[COLOR 2196F3]★  NEJLÉPE HODNOCENÉ ENG[/COLOR]', 'catalog', kind='movie', audio='en', sort='rating')
     folder('[COLOR AB47BC]♫[/COLOR]  Dabované novinky', 'news', audio='cz')
     folder('[COLOR FDD835]✦[/COLOR]  Novinky Mix', 'news')
     folder('[COLOR E53935]●[/COLOR]  Filmy s českým dabingem', 'catalog', kind='movie', audio='cz')
@@ -86,7 +86,7 @@ def films_menu():
     folder('[COLOR FF9800]★[/COLOR]  CZ/SK produkce', 'catalog', kind='movie', production='czsk')
     folder('[COLOR 9C27B0]◆[/COLOR]  Podle žánru', 'genres', kind='movie')
     folder('[COLOR B0BEC5]◷[/COLOR]  Podle roku', 'years', kind='movie')
-    xbmcplugin.endOfDirectory(HANDLE)
+    xbmcplugin.endOfDirectory(HANDLE, succeeded=True, cacheToDisc=False)
 
 def series_menu():
     xbmcplugin.setContent(HANDLE, 'tvshows')
@@ -94,7 +94,7 @@ def series_menu():
     folder('[COLOR E53935]●[/COLOR]  České znění', 'catalog', kind='tv', audio='cz')
     folder('[COLOR 2196F3]●[/COLOR]  Anglické znění', 'catalog', kind='tv', audio='en')
     folder('[COLOR FF9800]◆[/COLOR]  Seriály podle žánru', 'genres', kind='tv')
-    xbmcplugin.endOfDirectory(HANDLE)
+    xbmcplugin.endOfDirectory(HANDLE, succeeded=True, cacheToDisc=False)
 
 def keyboard(heading, default=''):
     k = xbmc.Keyboard(default, heading)
