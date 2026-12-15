@@ -3,6 +3,17 @@
 
 import re
 import unicodedata
+import datetime
+
+def recent_release_cutoff(today, months=3):
+    """Return a calendar-month cutoff, clamping month-end dates safely."""
+    import calendar
+    month_index = today.year * 12 + today.month - 1 - int(months)
+    year, month0 = divmod(month_index, 12)
+    month = month0 + 1
+    day = min(today.day, calendar.monthrange(year, month)[1])
+    return datetime.date(year, month, day)
+
 
 
 def _plain(value):
