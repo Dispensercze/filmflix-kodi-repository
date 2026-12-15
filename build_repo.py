@@ -6,9 +6,9 @@ ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 ADDON_ID = "plugin.video.websharecinema"
 VERSION = (SRC / ADDON_ID / "addon.xml").read_text(encoding="utf-8").split("<addon ", 1)[1].split('version="', 1)[1].split('"', 1)[0]
-# Filmflix 1.8.19: include manually added catalog titles and custom artwork.
+# Filmflix release builder: package the current add-on and repository versions.
 REPOSITORY_ID = "repository.filmflix"
-REPOSITORY_VERSION = "1.0.2"
+REPOSITORY_VERSION = "1.0.3"
 
 addon_src = SRC / ADDON_ID
 addon_out = ROOT / ADDON_ID
@@ -82,6 +82,9 @@ with zipfile.ZipFile(addon_zip_path, "w", zipfile.ZIP_DEFLATED) as z:
 
 repo_out = ROOT / REPOSITORY_ID
 repo_out.mkdir(exist_ok=True)
+# Keep only the current repository installer; stale versioned ZIPs can mislead users.
+for stale_zip in repo_out.glob("*.zip"):
+    stale_zip.unlink()
 shutil.copy2(SRC / REPOSITORY_ID / "addon.xml", repo_out / "addon.xml")
 repo_zip_path = repo_out / f"{REPOSITORY_ID}-{REPOSITORY_VERSION}.zip"
 with zipfile.ZipFile(repo_zip_path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -92,3 +95,30 @@ repo_xml = (repo_out / "addon.xml").read_text(encoding="utf-8").split("?>", 1)[1
 addons_xml = '<?xml version="1.0" encoding="UTF-8"?>\n<addons>\n' + addon_xml + "\n" + repo_xml + "\n</addons>\n"
 (ROOT / "addons.xml").write_text(addons_xml, encoding="utf-8")
 (ROOT / "addons.xml.md5").write_text(hashlib.md5(addons_xml.encode("utf-8")).hexdigest(), encoding="ascii")
+
+# Release integrity checks: fail the build if ZIP roots, metadata versions or
+# repository checksum do not match the generated catalogue.
+with zipfile.ZipFile(addon_zip_path) as archive:
+    addon_root = f"{ADDON_ID}/addon.xml"
+    if addon_root not in archive.namelist():
+        raise SystemExit("Add-on ZIP has an invalid root layout")
+    packaged_xml = __import__("xml.etree.ElementTree", fromlist=["ElementTree"]).fromstring(
+        archive.read(addon_root)
+    )
+    if packaged_xml.attrib.get("id") != ADDON_ID or packaged_xml.attrib.get("version") != VERSION:
+        raise SystemExit("Add-on ZIP metadata does not match the source version")
+
+with zipfile.ZipFile(repo_zip_path) as archive:
+    repo_root = f"{REPOSITORY_ID}/addon.xml"
+    if repo_root not in archive.namelist():
+        raise SystemExit("Repository ZIP has an invalid root layout")
+    repo_xml_root = __import__("xml.etree.ElementTree", fromlist=["ElementTree"]).fromstring(
+        archive.read(repo_root)
+    )
+    if repo_xml_root.attrib.get("id") != REPOSITORY_ID or repo_xml_root.attrib.get("version") != REPOSITORY_VERSION:
+        raise SystemExit("Repository ZIP metadata does not match its filename version")
+
+expected_md5 = hashlib.md5(addons_xml.encode("utf-8")).hexdigest()
+if (ROOT / "addons.xml.md5").read_text(encoding="ascii").strip() != expected_md5:
+    raise SystemExit("addons.xml.md5 checksum mismatch")
+

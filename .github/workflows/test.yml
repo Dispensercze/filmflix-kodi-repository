@@ -10,11 +10,27 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - run: pip install pillow
       - name: Compile Python and run helper tests
         run: python build_repo.py
+      - name: Upload Kodi installation packages
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmflix-kodi-installers
+          path: |
+            plugin.video.websharecinema/plugin.video.websharecinema-*.zip
+            repository.filmflix/repository.filmflix-*.zip
+            addons.xml
+            addons.xml.md5
+          if-no-files-found: error
+          retention-days: 30
