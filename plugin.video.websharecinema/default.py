@@ -77,7 +77,8 @@ def home():
 def films_menu():
     xbmcplugin.setContent(HANDLE, 'videos')
     folder('[COLOR E0E0E0]▣[/COLOR]  Všechny filmy', 'catalog', kind='movie')
-    folder('[COLOR FF9800]★  DOPORUČUJEME[/COLOR]', 'catalog', kind='movie', sort='rating')
+    folder('[COLOR FF9800]★  DOPORUČUJEME CZ/SK[/COLOR]', 'catalog', kind='movie', audio='cz', sort='rating', production='all')
+    folder('[COLOR 2196F3]★  DOPORUČUJEME ENG[/COLOR]', 'catalog', kind='movie', audio='en', sort='rating')
     folder('[COLOR AB47BC]♫[/COLOR]  Dabované novinky', 'news', audio='cz')
     folder('[COLOR FDD835]✦[/COLOR]  Novinky Mix', 'news')
     folder('[COLOR E53935]●[/COLOR]  Filmy s českým dabingem', 'catalog', kind='movie', audio='cz')
@@ -185,7 +186,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
         # Czech/Slovak/Czechoslovak productions belong only in their dedicated category.
         if production == 'czsk':
             items = [entry for entry in items if is_czsk_production(entry)]
-        else:
+        elif production != 'all':
             items = [entry for entry in items if not is_czsk_production(entry)]
         if sort == 'rating':
             items = recommended_movies(items)
