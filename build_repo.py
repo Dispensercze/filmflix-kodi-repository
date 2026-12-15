@@ -8,7 +8,7 @@ ADDON_ID = "plugin.video.websharecinema"
 VERSION = (SRC / ADDON_ID / "addon.xml").read_text(encoding="utf-8").split("<addon ", 1)[1].split('version="', 1)[1].split('"', 1)[0]
 # Filmflix release builder: package the current add-on and repository versions.
 REPOSITORY_ID = "repository.filmflix"
-REPOSITORY_VERSION = "1.0.3"
+REPOSITORY_VERSION = "1.0.4"
 
 addon_src = SRC / ADDON_ID
 addon_out = ROOT / ADDON_ID
