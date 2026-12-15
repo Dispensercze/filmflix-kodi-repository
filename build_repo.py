@@ -102,7 +102,6 @@ with zipfile.ZipFile(addon_zip_path) as archive:
     addon_root = f"{ADDON_ID}/addon.xml"
     if addon_root not in archive.namelist():
         raise SystemExit("Add-on ZIP has an invalid root layout")
-    packaged_addon = Image  # keep imports deterministic for the build environment
     packaged_xml = __import__("xml.etree.ElementTree", fromlist=["ElementTree"]).fromstring(
         archive.read(addon_root)
     )
