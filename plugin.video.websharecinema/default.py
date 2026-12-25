@@ -821,6 +821,15 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
             raise WebshareError('Webshare neposkytlo streamovací odkaz.')
 
         item = xbmcgui.ListItem(path=link)
+        # Webshare stream hosts may not answer HTTP HEAD consistently. Kodi's
+        # automatic content lookup can therefore fail before playback starts.
+        # Use the original Webshare filename to set MIME when possible and
+        # disable the extra HEAD lookup; the actual stream GET remains native.
+        import mimetypes
+        guessed_mime, _encoding = mimetypes.guess_type(name or '')
+        if guessed_mime:
+            item.setMimeType(guessed_mime)
+        item.setContentLookup(False)
         display_name = catalog_title or name or 'Video'
         item.setInfo('video', {
             'title': display_name,
