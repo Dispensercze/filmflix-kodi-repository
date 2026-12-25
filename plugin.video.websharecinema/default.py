@@ -871,7 +871,7 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
         xbmc.log('Filmflix playback: resolved URL handed to Kodi; mime=%s content_lookup=disabled' % (guessed_mime or 'unknown'), xbmc.LOGINFO)
     except Exception as exc:
         # Avoid accidentally exposing signed URLs or credentials in logs.
-        safe_error = re.sub(r'https?://\\S+', '[URL REDACTED]', str(exc))
+        safe_error = re.sub(r'https?://\S+', '[URL REDACTED]', str(exc))
         xbmc.log('Filmflix playback error (%s): %s' % (type(exc).__name__, safe_error[:300]), xbmc.LOGERROR)
         xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
