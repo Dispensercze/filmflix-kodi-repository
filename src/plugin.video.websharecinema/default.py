@@ -820,6 +820,18 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
         if not link:
             raise WebshareError('Webshare neposkytlo streamovací odkaz.')
 
+        # Validate the resolved URL and record only non-sensitive diagnostics.
+        # Never write the full URL or its query string to kodi.log (the query
+        # may contain a temporary access token).
+        parsed_link = urllib.parse.urlsplit(link)
+        if parsed_link.scheme not in ('http', 'https') or not parsed_link.hostname:
+            raise WebshareError('Webshare vrátilo neplatný streamovací odkaz.')
+        stream_host = parsed_link.hostname
+        stream_ext = os.path.splitext(parsed_link.path)[1].lower() or '(bez-pripony)'
+        xbmc.log('Filmflix playback: stream resolved host=%s scheme=%s port=%s ext=%s url_length=%d query_present=%s' % (
+            stream_host, parsed_link.scheme, parsed_link.port or 'default', stream_ext,
+            len(link), bool(parsed_link.query)), xbmc.LOGINFO)
+
         item = xbmcgui.ListItem(path=link)
         # Webshare stream hosts may not answer HTTP HEAD consistently. Kodi's
         # automatic content lookup can therefore fail before playback starts.
@@ -856,8 +868,11 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
                      xbmc.LOGWARNING)
 
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
+        xbmc.log('Filmflix playback: resolved URL handed to Kodi; mime=%s content_lookup=disabled' % (guessed_mime or 'unknown'), xbmc.LOGINFO)
     except Exception as exc:
-        xbmc.log('Filmflix playback error: %s' % exc, xbmc.LOGERROR)
+        # Avoid accidentally exposing signed URLs or credentials in logs.
+        safe_error = re.sub(r'https?://\\S+', '[URL REDACTED]', str(exc))
+        xbmc.log('Filmflix playback error (%s): %s' % (type(exc).__name__, safe_error[:300]), xbmc.LOGERROR)
         xbmcgui.Dialog().ok('Filmflix', 'Přehrávání: %s' % exc)
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
 
