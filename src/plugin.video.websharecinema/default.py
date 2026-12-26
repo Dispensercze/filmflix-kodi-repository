@@ -26,7 +26,7 @@ def cloud(required=True):
     api.sign_in()
     return api
 
-def webshare():
+def webshare(force_login=False):
     username = ADDON.getSetting('webshare_username').strip()
     password = ADDON.getSetting('webshare_password')
     if not username or not password:
@@ -35,7 +35,11 @@ def webshare():
         return None
     api = WebshareBroker(device.get_device_key(), force_https=ADDON.getSettingBool('force_https'))
     status = api.status()
-    if not status.get('connected'):
+    # A saved device token can remain present even after the Webshare account
+    # credentials have changed or the token belongs to an older session.
+    # Refresh the session immediately before playback so file_link is resolved
+    # with the credentials currently stored in this Kodi installation.
+    if force_login or not status.get('connected'):
         api.connect(username, password)
     return api
 
@@ -805,10 +809,12 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
     try:
         if not ident:
             raise WebshareError('Chybí identifikátor souboru Webshare.')
-        api = webshare()
+        api = webshare(force_login=True)
         if not api:
             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
             return
+        # Refresh the Webshare session from the credentials saved in this Kodi
+        # installation before resolving the short-lived stream URL.
         # Cloud history is optional; local playback must continue even if cloud is unavailable.
         try:
             cloud_api = cloud(required=False)
