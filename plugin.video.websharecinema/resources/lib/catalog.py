@@ -97,6 +97,94 @@ def quality_label(filename):
     return 'Neurčeno'
 
 
+def manual_series_files(title, episodes, audio_filter=None, poster=None):
+    """Build entries only from admin-saved links; extract missing IDs from URLs and require explicit language when filtering."""
+    files = []
+    quality_tokens = {
+        '4k uhd': '4K', 'uhd': '4K', '2160p': '4K',
+        '1080p full hd': '1080p', '1080p': '1080p',
+        '720p hd': '720p', '720p': '720p',
+        'sd': 'SD', '480p': '480p', '576p': '576p'
+    }
+    for episode_data in episodes or []:
+        try:
+            season = int(episode_data.get('season_number'))
+            episode = int(episode_data.get('episode_number'))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        episode_name = str(episode_data.get('name') or ('Epizoda %02d' % episode)).strip()
+        sources = episode_data.get('sources')
+        if not isinstance(sources, list) or not sources:
+            legacy_url = str(episode_data.get('webshare_url') or '').strip()
+            if legacy_url:
+                sources = [{
+                    'webshare_url': legacy_url,
+                    'webshare_ident': episode_data.get('webshare_ident'),
+                    'quality': 'Neurčeno',
+                    'language': ''
+                }]
+            else:
+                sources = []
+        for source in sources[:2]:
+            if not isinstance(source, dict):
+                continue
+            url = str(source.get('webshare_url') or source.get('url') or '').strip()
+            ident = str(source.get('webshare_ident') or '').strip()
+            if not ident:
+                match = re.search(r'webshare\.cz/#/file/([A-Za-z0-9]+)', url, re.I)
+                ident = match.group(1) if match else ''
+            if not ident:
+                continue
+
+            language = str(source.get('language') or '').strip()
+            language_normalized = _plain(language)
+            language_tokens = set(re.split(r'[^a-z0-9]+', language_normalized))
+            if (language_tokens.intersection({'cz', 'cze', 'czech', 'cesky', 'sk', 'slovak'})
+                    or any(token.startswith(('cest', 'sloven', 'czech', 'slovak'))
+                           for token in language_tokens)):
+                language_code = 'cz'
+                language_marker = 'CZ'
+            elif language_tokens.intersection({'en', 'eng', 'english'}):
+                language_code = 'en'
+                language_marker = 'EN'
+            elif 'multi' in language_tokens:
+                language_code = 'multi'
+                language_marker = 'MULTI'
+            else:
+                language_code = ''
+                language_marker = ''
+
+            if audio_filter and language_code != audio_filter:
+                continue
+
+            quality = str(source.get('quality') or 'Neurčeno').strip()
+            quality_marker = quality_tokens.get(_plain(quality), '')
+            if not quality_marker:
+                quality_match = re.search(r'(2160p|1080p|720p|480p|576p|4k|uhd)', _plain(quality))
+                quality_marker = quality_match.group(1).upper() if quality_match else ''
+            markers = [value for value in (quality_marker, language_marker) if value]
+            filename = '%s S%02dE%02d %s %s.mkv' % (
+                str(title or 'Seriál').strip(), season, episode, episode_name,
+                ' '.join(markers)
+            )
+            try:
+                size = max(0, int(source.get('size') or 0))
+            except (TypeError, ValueError):
+                size = 0
+            files.append({
+                'ident': ident,
+                'name': filename,
+                'size': size,
+                'img': poster or 'DefaultVideo.png',
+                '_episode': [season, episode, episode_name],
+                '_manual': True,
+                '_quality': quality,
+                '_language': language_code
+            })
+    return files
+
+
+
 GENRE_ALIASES = {
     'action': 'Akční', 'action adventure': 'Akční a dobrodružný',
     'action & adventure': 'Akční a dobrodružný',
