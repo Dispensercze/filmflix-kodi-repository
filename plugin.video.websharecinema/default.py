@@ -2,6 +2,7 @@
 import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare_broker import WebshareBroker, WebshareError, kodi_stream_url
+from resources.lib.webshare import Webshare as LocalWebshare
 from resources.lib import device
 from resources.lib.supabase import Supabase, SupabaseError
 from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies
@@ -41,6 +42,29 @@ def webshare(force_login=False):
     # with the credentials currently stored in this Kodi installation.
     if force_login or not status.get('connected'):
         api.connect(username, password)
+    return api
+
+
+def webshare_local_playback():
+    """Create the playback session directly from this Kodi device's network."""
+    username = ADDON.getSetting('webshare_username').strip()
+    password = ADDON.getSetting('webshare_password')
+    if not username or not password:
+        xbmcgui.Dialog().ok('Filmflix', 'Nejprve zadej uživatelské jméno a heslo Webshare v Nastavení doplňku.')
+        ADDON.openSettings()
+        return None
+
+    api = LocalWebshare(
+        username, password, keep=True,
+        force_https=ADDON.getSettingBool('force_https')
+    )
+    api.login()
+    profile = api.user_data()
+    vip = (profile.findtext('vip') or 'unknown').strip()
+    xbmc.log(
+        'Filmflix playback: local Webshare session verified; VIP=%s' % vip,
+        xbmc.LOGINFO
+    )
     return api
 
 
@@ -809,7 +833,7 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
     try:
         if not ident:
             raise WebshareError('Chybí identifikátor souboru Webshare.')
-        api = webshare(force_login=True)
+        api = webshare_local_playback()
         if not api:
             xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
             return
