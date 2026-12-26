@@ -123,6 +123,7 @@ def films_menu():
 def series_menu():
     xbmcplugin.setContent(HANDLE, 'tvshows')
     folder('Všechny seriály', 'catalog', kind='tv')
+    folder('Novinky CZ', 'news', kind='tv', audio='cz')
     folder('České znění', 'catalog', kind='tv', audio='cz')
     folder('Anglické znění', 'catalog', kind='tv', audio='en')
     folder('Seriály podle žánru', 'genres', kind='tv')
@@ -232,7 +233,7 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
         if year:
             items = [x for x in items if (x.get('release_date') or '')[:4] == str(year)]
         if news:
-            # Rolling three calendar months based on the actual release date.
+            # Rolling six calendar months based on the actual release date.
             today = datetime.date.today()
             cutoff = recent_release_cutoff(today, months=6)
             recent = []
@@ -983,7 +984,7 @@ def main():
     elif mode == 'continue_movies': continue_watching('movie')
     elif mode == 'continue_series': continue_watching('tv')
     elif mode == 'catalog': show_catalog(p.get('kind'), audio_filter=p.get('audio'), genre=p.get('genre'), year=p.get('year'), sort=p.get('sort', 'release'), production=p.get('production'))
-    elif mode == 'news': show_catalog('movie', audio_filter=p.get('audio'), sort='release', news=True)
+    elif mode == 'news': show_catalog(p.get('kind', 'movie'), audio_filter=p.get('audio'), sort='release', news=True)
     elif mode == 'genres': genre_menu(p.get('kind'), p.get('audio'))
     elif mode == 'years': year_menu(p.get('kind', 'movie'))
     elif mode == 'year_languages': year_language_menu(p.get('year', ''), p.get('kind', 'movie'))
