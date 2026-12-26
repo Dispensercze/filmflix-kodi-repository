@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+import hashlib
 from unittest.mock import patch
 import urllib.parse
 
@@ -9,6 +10,11 @@ LIB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 sys.path.insert(0, LIB)
 
 from webshare_broker import WebshareBroker, validate_stream_link, kodi_stream_url, WebshareError
+
+ADDON_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
+    'src', 'plugin.video.websharecinema'))
+sys.path.insert(0, ADDON_ROOT)
+from resources.lib.webshare import Webshare as LocalWebshare
 
 
 class FakeResponse:
@@ -20,6 +26,49 @@ class FakeResponse:
         return False
     def read(self):
         return self.body
+
+
+class LocalWebsharePlaybackTest(unittest.TestCase):
+    @patch('resources.lib.webshare.urllib.request.urlopen')
+    def test_local_login_verification_and_file_link_use_same_session(self, urlopen):
+        urlopen.side_effect = [
+            FakeResponse(b'<response><status>OK</status><salt>saltvalue</salt></response>'),
+            FakeResponse(b'<response><status>OK</status><token>local-session</token></response>'),
+            FakeResponse(b'<response><status>OK</status><id>904046</id><vip>1</vip></response>'),
+            FakeResponse(
+                b'<response><status>OK</status><link><![CDATA[https://vip.19.dl.wsfiles.cz/path/movie.mkv?sig=x]]></link></response>'
+            ),
+        ]
+        api = LocalWebshare('test-user', 'test-password', keep=True, force_https=True)
+
+        self.assertTrue(api.login())
+        profile = api.user_data()
+        self.assertEqual(profile.findtext('vip'), '1')
+        self.assertEqual(
+            api.file_link('file-ident'),
+            'https://vip.19.dl.wsfiles.cz/path/movie.mkv?sig=x'
+        )
+
+        login_request = urlopen.call_args_list[1].args[0]
+        login_params = urllib.parse.parse_qs(login_request.data.decode('utf-8'))
+        expected_digest = hashlib.md5(
+            b'test-user:Webshare:test-password'
+        ).hexdigest()
+        self.assertEqual(login_params['digest'], [expected_digest])
+        self.assertEqual(login_params['keep_logged_in'], ['1'])
+
+        profile_request = urlopen.call_args_list[2].args[0]
+        profile_params = urllib.parse.parse_qs(profile_request.data.decode('utf-8'))
+        self.assertEqual(profile_params['wst'], ['local-session'])
+
+        file_request = urlopen.call_args_list[3].args[0]
+        file_params = urllib.parse.parse_qs(file_request.data.decode('utf-8'))
+        self.assertEqual(file_params['ident'], ['file-ident'])
+        self.assertEqual(file_params['wst'], ['local-session'])
+        self.assertEqual(file_params['download_type'], ['file_download'])
+        self.assertEqual(file_params['force_https'], ['1'])
+        self.assertEqual(file_request.get_header('Referer'), 'https://webshare.cz/')
+        self.assertEqual(file_request.get_header('Accept-encoding'), 'identity')
 
 
 class StreamLinkValidationTest(unittest.TestCase):
