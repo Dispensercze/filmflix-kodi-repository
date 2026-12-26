@@ -139,16 +139,13 @@ class StreamLinkValidationTest(unittest.TestCase):
         self.assertEqual(validate_stream_link('https://cdn.example/video.mkv'),
                          'https://cdn.example/video.mkv')
 
-    def test_converts_free_webshare_host_to_vip_and_preserves_signed_url(self):
+    def test_preserves_free_webshare_host_and_signed_url(self):
         source = 'https://free.4.dl.wsfiles.cz/path/movie.mkv?token=abc&expires=123'
-        expected = 'https://vip.4.dl.wsfiles.cz/path/movie.mkv?token=abc&expires=123'
-        self.assertEqual(validate_stream_link(source), expected)
+        self.assertEqual(validate_stream_link(source), source)
 
-    def test_converts_free_webshare_host_and_preserves_port(self):
-        self.assertEqual(
-            validate_stream_link('https://free.4.dl.wsfiles.cz:8443/movie.mkv?sig=x'),
-            'https://vip.4.dl.wsfiles.cz:8443/movie.mkv?sig=x'
-        )
+    def test_preserves_free_webshare_host_and_port(self):
+        source = 'https://free.4.dl.wsfiles.cz:8443/movie.mkv?sig=x'
+        self.assertEqual(validate_stream_link(source), source)
 
     def test_does_not_rewrite_non_webshare_hosts(self):
         source = 'https://free.example.com/movie.mkv?sig=x'
@@ -183,13 +180,14 @@ class KodiStreamHeaderTest(unittest.TestCase):
         url, options = result.split('|', 1)
         self.assertEqual(url, raw)
         headers = urllib.parse.parse_qs(options)
-        self.assertIn('Mozilla/5.0', headers['User-Agent'][0])
+        self.assertEqual(headers['User-Agent'], ['Webshare-Cinema-Filmflix/2.2.2'])
         self.assertEqual(headers['Referer'], ['https://webshare.cz/'])
 
-    def test_rewrites_free_host_before_attaching_headers(self):
-        result = kodi_stream_url('https://free.4.dl.wsfiles.cz/movie.mkv?sig=x')
+    def test_preserves_signed_free_host_before_attaching_headers(self):
+        raw = 'https://free.4.dl.wsfiles.cz/movie.mkv?sig=x'
+        result = kodi_stream_url(raw)
         url, options = result.split('|', 1)
-        self.assertTrue(url.startswith('https://vip.4.dl.wsfiles.cz/'))
+        self.assertEqual(url, raw)
         self.assertEqual(
             urllib.parse.parse_qs(options)['Referer'],
             ['https://webshare.cz/']
@@ -217,7 +215,7 @@ class DirectWebshareResolutionTest(unittest.TestCase):
         params = urllib.parse.parse_qs(request.data.decode('utf-8'))
         self.assertEqual(params['ident'], ['file-ident'])
         self.assertEqual(params['wst'], ['session-token-for-test'])
-        self.assertEqual(params['download_type'], ['file_download'])
+        self.assertEqual(params['download_type'], ['video_stream'])
         self.assertEqual(params['force_https'], ['1'])
         self.assertEqual(request.get_header('Referer'), 'https://webshare.cz/')
 
