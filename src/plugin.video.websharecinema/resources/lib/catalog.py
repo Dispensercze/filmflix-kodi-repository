@@ -98,7 +98,7 @@ def quality_label(filename):
 
 
 def manual_series_files(title, episodes, audio_filter=None, poster=None):
-    """Build Kodi file entries only from the links explicitly saved by the admin."""
+    """Build entries only from admin-saved links; extract missing IDs from their URLs."""
     files = []
     quality_tokens = {
         '4k uhd': '4K', 'uhd': '4K', '2160p': '4K',
