@@ -27,6 +27,21 @@ class StreamLinkValidationTest(unittest.TestCase):
         self.assertEqual(validate_stream_link('https://cdn.example/video.mkv'),
                          'https://cdn.example/video.mkv')
 
+    def test_converts_free_webshare_host_to_vip_and_preserves_signed_url(self):
+        source = 'https://free.4.dl.wsfiles.cz/path/movie.mkv?token=abc&expires=123'
+        expected = 'https://vip.4.dl.wsfiles.cz/path/movie.mkv?token=abc&expires=123'
+        self.assertEqual(validate_stream_link(source), expected)
+
+    def test_converts_free_webshare_host_and_preserves_port(self):
+        self.assertEqual(
+            validate_stream_link('https://free.4.dl.wsfiles.cz:8443/movie.mkv?sig=x'),
+            'https://vip.4.dl.wsfiles.cz:8443/movie.mkv?sig=x'
+        )
+
+    def test_does_not_rewrite_non_webshare_hosts(self):
+        source = 'https://free.example.com/movie.mkv?sig=x'
+        self.assertEqual(validate_stream_link(source), source)
+
     def test_accepts_uppercase_scheme(self):
         self.assertEqual(validate_stream_link('HTTPS://cdn.example/video.mkv'),
                          'HTTPS://cdn.example/video.mkv')
