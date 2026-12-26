@@ -832,15 +832,9 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
             stream_host, parsed_link.scheme, parsed_link.port or 'default', stream_ext,
             len(link), bool(parsed_link.query)), xbmc.LOGINFO)
 
-        # Webshare's stream endpoint rejects Kodi's bare request with error=UNKNOWN.
-        # Supply browser-like request headers on the actual media GET (not only API call).
-        stream_headers = urllib.parse.urlencode({
-            'User-Agent': 'Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
-            'Referer': 'https://webshare.cz/',
-            'X-UUID': api.device_uuid()
-        })
-        kodi_stream_url = link + '|' + stream_headers
-        item = xbmcgui.ListItem(path=kodi_stream_url)
+        # The signed Filmflix proxy handles Webshare headers, redirects and
+        # byte-range requests server-side. Kodi receives a normal HTTPS URL.
+        item = xbmcgui.ListItem(path=link)
         # Webshare stream hosts may not answer HTTP HEAD consistently. Kodi's
         # automatic content lookup can therefore fail before playback starts.
         # Use the original Webshare filename to set MIME when possible and
@@ -876,7 +870,7 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
                      xbmc.LOGWARNING)
 
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
-        xbmc.log('Filmflix playback: resolved URL with Webshare request headers handed to Kodi; mime=%s content_lookup=disabled' % (guessed_mime or 'unknown'), xbmc.LOGINFO)
+        xbmc.log('Filmflix playback: signed proxy URL handed to Kodi; mime=%s content_lookup=disabled' % (guessed_mime or 'unknown'), xbmc.LOGINFO)
     except Exception as exc:
         # Avoid accidentally exposing signed URLs or credentials in logs.
         safe_error = re.sub(r'https?://\S+', '[URL REDACTED]', str(exc))
