@@ -16,7 +16,7 @@ class WebshareError(Exception):
 
 
 def validate_stream_link(value):
-    """Validate an HTTPS link and prefer the VIP host for Webshare media URLs."""
+    """Validate a direct HTTPS link while preserving its signed host and path."""
     if not isinstance(value, str):
         raise WebshareError('Filmflix server nevrátil streamovací odkaz.')
     link = value.strip()
@@ -30,14 +30,7 @@ def validate_stream_link(value):
     if parsed.scheme.lower() != 'https' or not hostname:
         raise WebshareError('Filmflix server vrátil neplatný HTTPS streamovací odkaz.')
 
-    # Webshare can return a free.* host even for an account whose VIP link
-    # works. Switch only the host label; preserve the signed path and query.
-    lower_host = hostname.lower()
-    host_port = parsed.netloc.rsplit('@', 1)[-1]
-    if lower_host.startswith('free.') and lower_host.endswith('.wsfiles.cz') and host_port[:5].lower() == 'free.':
-        user_info = parsed.netloc[:-len(host_port)]
-        vip_host_port = 'vip.' + host_port[5:]
-        link = parsed._replace(netloc=user_info + vip_host_port).geturl()
+    # Do not rewrite free/vip host labels: the returned path may be signed to the exact host.
     return link
 
 
@@ -52,9 +45,7 @@ def kodi_stream_url(value):
     # Kodi's default HTTP identity can be rejected while the same signed link
     # works in VLC. Use a standard browser User-Agent and the Webshare Referer.
     headers = {
-        'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-                       'AppleWebKit/537.36 (KHTML, like Gecko) '
-                       'Chrome/120.0.0.0 Safari/537.36'),
+        'User-Agent': ('Webshare-Cinema-Filmflix/2.2.2'),
         'Referer': 'https://webshare.cz/',
     }
     return link + '|' + urllib.parse.urlencode(headers)
@@ -152,7 +143,7 @@ class WebshareBroker:
         payload = urllib.parse.urlencode({
             'ident': ident.strip(),
             'wst': token,
-            'download_type': 'file_download',
+            'download_type': 'video_stream',
             'force_https': '1' if self.force_https else '0',
         }).encode('utf-8')
         req = urllib.request.Request(
@@ -163,7 +154,7 @@ class WebshareBroker:
                 'Accept': 'text/xml; charset=UTF-8',
                 'Accept-Encoding': 'identity',
                 'Referer': 'https://webshare.cz/',
-                'User-Agent': 'Webshare-Cinema-Filmflix/2.1.5',
+                'User-Agent': 'Webshare-Cinema-Filmflix/2.2.2',
             },
             method='POST'
         )
