@@ -85,7 +85,7 @@ class LocalWebsharePlaybackTest(unittest.TestCase):
 
         self.assertEqual(profile.findtext('vip'), '1')
         self.assertEqual(urlopen.call_count, 2)
-        self.assertEqual(urlopen.call_args.kwargs['timeout'], 30)
+        self.assertEqual(urlopen.call_args.kwargs['timeout'], 45)
 
     @patch('resources.lib.webshare.urllib.request.urlopen')
     def test_reports_api_method_after_retry_is_exhausted(self, urlopen):
