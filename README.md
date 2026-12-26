@@ -1,29 +1,28 @@
 # Filmflix Kodi Repository
 
-Oficiální aktualizační zdroj doplňku **Filmflix 2.0.1** pro Kodi 21.3 Omega.
+Oficiální aktualizační zdroj doplňku **Filmflix 2.2.0** pro Kodi 21.3 Omega.
 
-## Aktuální vydání: 2.0.1
+## Aktuální vydání: 2.2.0
 
-Verze 2.0.1 navazuje na řadu 2.0 a publikuje opravené sestavení doplňku s aktuálním menu a kategoriemi nejlépe hodnocených filmů:
+- **Novinky:** pouze tituly s datem vydání v posledních třech kalendářních měsících.
+- **Ručně spravované seriály:** zobrazují pouze uložené epizody a odkazy. Pokud se nepodaří ověřit katalogový záznam, doplněk nespustí široké vyhledávání, které by mohlo přimíchat cizí soubory.
+- **Automatické vyhledávání seriálů:** omezeno na jednu stránku výsledků pro název a originální název; soubory musí splnit přísnější shodu názvu.
+- **Výběr kvality:** zachovává volbu kvality a limit pěti souborů v jedné kvalitě.
+- **Webshare:** delší časový limit a samostatná diagnostika přihlášení a ověření relace.
 
-- **NEJLÉPE HODNOCENÉ CZ/SK** – filmy označené českým nebo slovenským audiem.
-- **NEJLÉPE HODNOCENÉ ENG** – filmy označené anglickým audiem.
-- Doporučení jsou filtrována od hodnocení 7,3 a řazena od nejlépe hodnocených.
-- Katalog filmů a seriálů používá sdílená metadata; přehrávání zůstává osobní přes Webshare.
-
-Jazykové štítky vycházejí z dostupných metadat katalogu Webshare.
+Katalog filmů a seriálů používá sdílená metadata; přehrávání zůstává osobní přes Webshare.
 
 ## Instalace
 
-Nejprve nainstaluj ZIP repozitáře `repository.filmflix/repository.filmflix-1.0.3.zip` přes **Doplňky → Instalovat ze ZIP souboru**. Potom nainstaluj nebo aktualizuj doplněk Filmflix z nabídky **Doplňky → Instalovat z repozitáře → Filmflix Repository**.
+Nejprve nainstaluj ZIP repozitáře `repository.filmflix/repository.filmflix-1.0.4.zip` přes **Doplňky → Instalovat ze ZIP souboru**. Potom nainstaluj nebo aktualizuj doplněk Filmflix z nabídky **Doplňky → Instalovat z repozitáře → Filmflix Repository**.
 
 Repozitář a samotný doplněk jsou oddělené balíčky. Aktualizační metadata jsou v souborech `addons.xml` a `addons.xml.md5`.
 
 ## Identifikace
 
 - ID doplňku: `plugin.video.websharecinema`
-- Aktuální verze Filmflix: `2.0.0`
+- Aktuální verze Filmflix: `2.2.0`
 - ID repozitáře: `repository.filmflix`
-- Verze repozitáře: `1.0.3`
+- Verze repozitáře: `1.0.4`
 
 Balíčky a aktualizační metadata se vytvářejí automaticky po změně zdrojových souborů ve složce `src/` nebo build skriptu.
