@@ -41,6 +41,25 @@ def validate_stream_link(value):
     return link
 
 
+def kodi_stream_url(value):
+    """Attach Webshare-friendly HTTP headers to a direct media URL for Kodi."""
+    link = validate_stream_link(value)
+    hostname = urllib.parse.urlsplit(link).hostname.lower()
+    if not (hostname == 'wsfiles.cz' or hostname.endswith('.wsfiles.cz')
+            or hostname == 'webshare.cz' or hostname.endswith('.webshare.cz')):
+        return link
+
+    # Kodi's default HTTP identity can be rejected while the same signed link
+    # works in VLC. Use a standard browser User-Agent and the Webshare Referer.
+    headers = {
+        'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+                       'AppleWebKit/537.36 (KHTML, like Gecko) '
+                       'Chrome/120.0.0.0 Safari/537.36'),
+        'Referer': 'https://webshare.cz/',
+    }
+    return link + '|' + urllib.parse.urlencode(headers)
+
+
 class WebshareBroker:
     def __init__(self, device_key, force_https=True):
         self.device_key = device_key
@@ -133,7 +152,7 @@ class WebshareBroker:
                 'Accept': 'text/xml; charset=UTF-8',
                 'Accept-Encoding': 'identity',
                 'Referer': 'https://webshare.cz/',
-                'User-Agent': 'Webshare-Cinema-Filmflix/2.1.4',
+                'User-Agent': 'Webshare-Cinema-Filmflix/2.1.5',
             },
             method='POST'
         )
