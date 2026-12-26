@@ -34,6 +34,16 @@ def webshare(force_login=False):
     )
     username = ADDON.getSetting('webshare_username').strip()
     password = ADDON.getSetting('webshare_password')
+    # Migrate credentials saved under the legacy setting IDs without exposing
+    # a second set of fields in the settings dialog.
+    if not username:
+        username = ADDON.getSetting('username').strip()
+        if username:
+            ADDON.setSetting('webshare_username', username)
+    if not password:
+        password = ADDON.getSetting('password')
+        if password:
+            ADDON.setSetting('webshare_password', password)
     try:
         api.ensure_connected(username, password, force_login=force_login)
     except WebshareError as exc:

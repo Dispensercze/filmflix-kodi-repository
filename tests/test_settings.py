@@ -20,7 +20,8 @@ class AddonSettingsFormatTest(unittest.TestCase):
     def test_all_runtime_settings_are_defined(self):
         ids = {node.attrib["id"] for node in self.root.findall(".//setting")}
         self.assertTrue({
-            "webshare_username", "webshare_password",
+            "webshare_username", "webshare_password", "username", "password",
+            "broker_pin", "keep_logged_in", "tmdb_api_key",
             "cloud_email", "cloud_password", "language",
             "force_https", "page_size", "language_filter"
         }.issubset(ids))
@@ -36,7 +37,7 @@ class AddonSettingsFormatTest(unittest.TestCase):
         self.assertEqual(setting.attrib.get("type"), "integer")
         self.assertEqual(setting.findtext("default"), "30")
         self.assertEqual(setting.findtext("constraints/minimum"), "10")
-        self.assertEqual(setting.findtext("constraints/maximum"), "100")
+        self.assertEqual(setting.findtext("constraints/maximum"), "500")
 
     def test_language_filter_has_five_choices(self):
         setting = self.root.find(".//setting[@id='language_filter']")
