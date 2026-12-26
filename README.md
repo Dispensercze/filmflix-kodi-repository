@@ -1,10 +1,10 @@
 # Filmflix Kodi Repository
 
-Oficiální aktualizační zdroj doplňku **Filmflix 2.2.2** pro Kodi 21.3 Omega.
+Oficiální aktualizační zdroj doplňku **Filmflix 2.2.3** pro Kodi 21.3 Omega.
 
-## Aktuální vydání: 2.2.2
+## Aktuální vydání: 2.2.3
 
-- **Přehrávání:** používá `video_stream` podle oficiálního API Webshare, zachovává přesně podepsaný host/path a sjednocuje User-Agent pro API i samotný stream.
+- **Přehrávání:** obnovuje dříve funkční lokální přihlášení Webshare přímo v Kodi, ověření profilu a požadavek `file_download`. Broker zůstává pro katalog a vyhledávání; jeho tokenový `video_stream` postup byl příčinou odmítnutých odkazů `error=UNKNOWN/403`.
 - **Kompatibilita nastavení:** obnovuje starší identifikátory přihlašovacích údajů a automaticky migruje uložené Webshare přihlašovací údaje do nových polí.
 - **Velikost katalogu:** limit `page_size` zvýšen na 500, aby se nezahazovala dříve uložená hodnota 309.
 
@@ -29,7 +29,7 @@ Repozitář a samotný doplněk jsou oddělené balíčky. Aktualizační metada
 ## Identifikace
 
 - ID doplňku: `plugin.video.websharecinema`
-- Aktuální verze Filmflix: `2.2.2`
+- Aktuální verze Filmflix: `2.2.3`
 - ID repozitáře: `repository.filmflix`
 - Verze repozitáře: `1.0.4`
 

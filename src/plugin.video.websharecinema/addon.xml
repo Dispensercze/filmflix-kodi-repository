@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.websharecinema" name="Filmflix" version="2.2.2" provider-name="Filmflix">
+<addon id="plugin.video.websharecinema" name="Filmflix" version="2.2.3" provider-name="Filmflix">
   <requires><import addon="xbmc.python" version="3.0.0" /></requires>
   <extension point="xbmc.service" library="service.py" start="startup" />
   <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="cs_CZ">Filmflix 2.2.2 – filmový a seriálový katalog s uloženou relací Webshare</summary>
-    <description lang="cs_CZ">Filmflix 2.2.2 omezuje novinky na poslední tři měsíce, chrání ručně spravované epizody před přimícháním cizích souborů a zpřesňuje diagnostiku přihlášení Webshare. Přehrávání používá režim video_stream podle API Webshare, zachovává podepsanou adresu beze změny a používá jednotnou identitu klienta při vyžádání i přehrávání streamu. Nastavení zachovává také starší uložené přihlašovací údaje. Katalog a vyhledávání nadále používají zabezpečený Filmflix server.</description>
+    <summary lang="cs_CZ">Filmflix 2.2.3 – filmový a seriálový katalog s uloženou relací Webshare</summary>
+    <description lang="cs_CZ">Filmflix 2.2.3 omezuje novinky na poslední tři měsíce, chrání ručně spravované epizody před přimícháním cizích souborů a zpřesňuje diagnostiku přihlášení Webshare. Přehrávání obnovuje ověřený lokální postup Webshare: přihlášení přímo v Kodi, kontrolu profilu a vyžádání odkazu file_download. Nastavení zachovává také starší uložené přihlašovací údaje. Katalog a vyhledávání nadále používají zabezpečený Filmflix server.</description>
     <platform>all</platform><license>MIT</license><language>cs</language>
     <assets><icon>resources/icon.png</icon><fanart>resources/fanart.jpg</fanart></assets>
   </extension>
