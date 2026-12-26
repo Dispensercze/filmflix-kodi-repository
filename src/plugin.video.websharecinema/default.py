@@ -722,7 +722,7 @@ def show_season(season, title, tmdb_id='', audio_filter='', original_title=''):
         for number, variants in sorted(grouped.items()):
             parsed = variants[0]['_episode']
             meta = tmdb_episodes.get(number, {})
-            episode_title = meta.get('name') or parsed[2] or 'Epizoda %02d' % number
+            episode_title = (parsed[2] or 'Epizoda %02d' % number) if variants[0].get('_manual') else (meta.get('name') or parsed[2] or 'Epizoda %02d' % number)
             label = 'S%02dE%02d – %s' % (int(season), number, episode_title)
             air_date = meta.get('air_date') or ''
             plot = meta.get('overview') or ''
