@@ -16,7 +16,7 @@ class WebshareError(Exception):
 
 
 def validate_stream_link(value):
-    """Return a clean HTTPS stream URL; URL schemes are case-insensitive."""
+    """Validate an HTTPS link and prefer the VIP host for Webshare media URLs."""
     if not isinstance(value, str):
         raise WebshareError('Filmflix server nevrátil streamovací odkaz.')
     link = value.strip()
@@ -29,6 +29,15 @@ def validate_stream_link(value):
         raise WebshareError('Filmflix server vrátil neplatný streamovací odkaz.')
     if parsed.scheme.lower() != 'https' or not hostname:
         raise WebshareError('Filmflix server vrátil neplatný HTTPS streamovací odkaz.')
+
+    # Webshare can return a free.* host even for an account whose VIP link
+    # works. Switch only the host label; preserve the signed path and query.
+    lower_host = hostname.lower()
+    host_port = parsed.netloc.rsplit('@', 1)[-1]
+    if lower_host.startswith('free.') and lower_host.endswith('.wsfiles.cz') and host_port[:5].lower() == 'free.':
+        user_info = parsed.netloc[:-len(host_port)]
+        vip_host_port = 'vip.' + host_port[5:]
+        link = parsed._replace(netloc=user_info + vip_host_port).geturl()
     return link
 
 
@@ -124,7 +133,7 @@ class WebshareBroker:
                 'Accept': 'text/xml; charset=UTF-8',
                 'Accept-Encoding': 'identity',
                 'Referer': 'https://webshare.cz/',
-                'User-Agent': 'Webshare-Cinema-Filmflix/2.1.3',
+                'User-Agent': 'Webshare-Cinema-Filmflix/2.1.4',
             },
             method='POST'
         )

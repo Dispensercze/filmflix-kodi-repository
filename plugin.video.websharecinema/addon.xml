@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.websharecinema" name="Filmflix" version="2.1.3" provider-name="Filmflix">
+<addon id="plugin.video.websharecinema" name="Filmflix" version="2.1.4" provider-name="Filmflix">
   <requires><import addon="xbmc.python" version="3.0.0" /></requires>
   <extension point="xbmc.service" library="service.py" start="startup" />
   <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="cs_CZ">Filmflix 2.1.3 – filmový a seriálový katalog s osobním přehráváním přes Webshare</summary>
-    <description lang="cs_CZ">Filmflix 2.1.3 obnovuje krátkodobý streamovací odkaz přímo ze zařízení Kodi přes Webshare API, aby odpovídal IP adrese přehrávače.</description>
+    <summary lang="cs_CZ">Filmflix 2.1.4 – filmový a seriálový katalog s osobním přehráváním přes Webshare</summary>
+    <description lang="cs_CZ">Filmflix 2.1.4 obnovuje krátkodobý streamovací odkaz přímo ze zařízení Kodi přes Webshare API, aby odpovídal IP adrese přehrávače.</description>
     <platform>all</platform><license>MIT</license><language>cs</language>
     <assets><icon>resources/icon.png</icon><fanart>resources/fanart.jpg</fanart></assets>
   </extension>
