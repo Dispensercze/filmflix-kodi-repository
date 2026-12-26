@@ -71,6 +71,38 @@ class LocalWebsharePlaybackTest(unittest.TestCase):
         self.assertEqual(file_request.get_header('Accept-encoding'), 'identity')
 
 
+    @patch('resources.lib.webshare.urllib.request.urlopen')
+    def test_retries_a_transient_read_timeout_once(self, urlopen):
+        urlopen.side_effect = [
+            TimeoutError('The read operation timed out'),
+            FakeResponse(b'<response><status>OK</status><id>904046</id><vip>1</vip></response>')
+        ]
+        api = LocalWebshare('test-user', 'test-password')
+        api.token = 'local-session'
+
+        with patch('resources.lib.webshare.time.sleep'):
+            profile = api.user_data()
+
+        self.assertEqual(profile.findtext('vip'), '1')
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertEqual(urlopen.call_args.kwargs['timeout'], 30)
+
+    @patch('resources.lib.webshare.urllib.request.urlopen')
+    def test_reports_api_method_after_retry_is_exhausted(self, urlopen):
+        urlopen.side_effect = [
+            TimeoutError('The read operation timed out'),
+            TimeoutError('The read operation timed out')
+        ]
+        api = LocalWebshare('test-user', 'test-password')
+        api.token = 'local-session'
+
+        with patch('resources.lib.webshare.time.sleep'):
+            with self.assertRaisesRegex(WebshareError, r'\\[user_data\\]'):
+                api.user_data()
+
+        self.assertEqual(urlopen.call_count, 2)
+
+
 class StreamLinkValidationTest(unittest.TestCase):
     def test_accepts_standard_https_url(self):
         self.assertEqual(validate_stream_link('https://cdn.example/video.mkv'),
