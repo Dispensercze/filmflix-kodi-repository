@@ -33,6 +33,31 @@
             <hidden>true</hidden>
           </control>
         </setting>
+        <!-- Hidden compatibility settings: retain values from older Filmflix versions. -->
+        <setting id="username" type="string" label="30031" help="">
+          <level>0</level><default/>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string"><heading>30031</heading><hidden>true</hidden></control>
+        </setting>
+        <setting id="password" type="string" label="30032" help="">
+          <level>0</level><default/>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string"><heading>30032</heading><hidden>true</hidden></control>
+        </setting>
+        <setting id="broker_pin" type="string" label="30033" help="">
+          <level>0</level><default/>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string"><heading>30033</heading><hidden>true</hidden></control>
+        </setting>
+        <setting id="keep_logged_in" type="boolean" label="30034" help="">
+          <level>0</level><default>true</default>
+          <control type="toggle"><hidden>true</hidden></control>
+        </setting>
+        <setting id="tmdb_api_key" type="string" label="30035" help="">
+          <level>0</level><default/>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string"><heading>30035</heading><hidden>true</hidden></control>
+        </setting>
       </group>
     </category>
     <category id="catalog" label="30010" help="">
@@ -57,7 +82,7 @@
           <default>30</default>
           <constraints>
             <minimum>10</minimum>
-            <maximum>100</maximum>
+            <maximum>500</maximum>
           </constraints>
           <control type="edit" format="integer"><heading>30022</heading></control>
         </setting>
