@@ -3,6 +3,8 @@ import json
 import urllib.request
 import urllib.error
 import time
+import urllib.parse
+import xml.etree.ElementTree as ET
 
 BROKER_URL = 'https://hqnetgsadbtljrzkchnk.supabase.co/functions/v1/webshare-broker'
 
@@ -66,6 +68,58 @@ class WebshareBroker:
         return result.get('results', [])
 
     def file_link(self, ident):
-        result = self._request({'action': 'file_link', 'ident': ident,
-            'force_https': bool(self.force_https)})
-        return result.get('link', '')
+        # Webshare binds generated stream URLs to the public IP that requests
+        # /api/file_link/. Generate the URL on Kodi itself, not on Supabase,
+        # so the following media GET comes from the same public IP.
+        result = self._request({'action': 'client_token'})
+        token = result.get('token', '')
+        if not token:
+            raise WebshareError('Filmflix server neposkytl Webshare relaci zařízení.')
+
+        form = urllib.parse.urlencode({
+            'ident': ident,
+            'wst': token,
+            'download_type': 'video_stream',
+            'force_https': '1' if self.force_https else '0'
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            'https://webshare.cz/api/file_link/',
+            data=form,
+            headers={
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'text/xml; charset=UTF-8',
+                'Accept-Encoding': 'identity',
+                'Referer': 'https://webshare.cz/',
+                'User-Agent': 'Webshare-Cinema-Filmflix/2.0.6'
+            },
+            method='POST'
+        )
+        raw = ''
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as response:
+                    raw = response.read().decode('utf-8', 'replace')
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code in (502, 503, 504) and attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise WebshareError('Webshare API vrátilo HTTP %s.' % exc.code, exc.code)
+            except (TimeoutError, urllib.error.URLError) as exc:
+                if attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise WebshareError('Přímé spojení s Webshare selhalo: %s' % exc)
+
+        try:
+            root = ET.fromstring(raw)
+        except Exception:
+            raise WebshareError('Webshare vrátilo neplatnou XML odpověď.')
+        status = (root.findtext('status') or '').strip()
+        if status != 'OK':
+            message = (root.findtext('message') or root.findtext('code') or '').strip()
+            raise WebshareError(message or 'Webshare odmítlo vytvořit streamovací odkaz.')
+        link = (root.findtext('link') or '').strip()
+        if not link.startswith('https://'):
+            raise WebshareError('Webshare nevrátilo platný HTTPS streamovací odkaz.')
+        return link
