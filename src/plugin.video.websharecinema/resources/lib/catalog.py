@@ -131,7 +131,7 @@ def manual_series_files(title, episodes, audio_filter=None, poster=None):
             url = str(source.get('webshare_url') or source.get('url') or '').strip()
             ident = str(source.get('webshare_ident') or '').strip()
             if not ident:
-                match = re.search(r'webshare\\.cz/\\#/file/([A-Za-z0-9]+)', url, re.I)
+                match = re.search(r'webshare\.cz/#/file/([A-Za-z0-9]+)', url, re.I)
                 ident = match.group(1) if match else ''
             if not ident:
                 continue
