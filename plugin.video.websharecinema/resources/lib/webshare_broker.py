@@ -4,6 +4,7 @@ import urllib.request
 import urllib.error
 import urllib.parse
 import time
+import xml.etree.ElementTree as ET
 
 BROKER_URL = 'https://hqnetgsadbtljrzkchnk.supabase.co/functions/v1/webshare-broker'
 
@@ -89,6 +90,57 @@ class WebshareBroker:
             'offset': int(offset), 'limit': int(limit)})
         return result.get('results', [])
 
+    def client_token(self):
+        """Get the Webshare session token for this registered Kodi device."""
+        result = self._request({'action': 'client_token'})
+        token = result.get('token')
+        if not isinstance(token, str) or not token.strip():
+            raise WebshareError('Filmflix server neposkytl relaci Webshare pro toto zařízení.')
+        return token.strip()
+
     def file_link(self, ident):
-        result = self._request({'action': 'file_link', 'ident': ident})
-        return validate_stream_link(result.get('link'))
+        """Resolve the stream on the Kodi device, not on the Filmflix server.
+
+        Webshare can bind a short-lived file_link URL to the IP that requested
+        it. Calling file_link from Supabase and then playing it on the Kodi
+        device can therefore produce an unusable URL. The broker only releases
+        the stored session token to this registered device; the API request
+        below is made directly from Kodi's network.
+        """
+        if not isinstance(ident, str) or not ident.strip():
+            raise WebshareError('Chybí identifikátor souboru Webshare.')
+        token = self.client_token()
+        payload = urllib.parse.urlencode({
+            'ident': ident.strip(),
+            'wst': token,
+            'download_type': 'video_stream',
+            'force_https': '1' if self.force_https else '0',
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            'https://webshare.cz/api/file_link/',
+            data=payload,
+            headers={
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'text/xml; charset=UTF-8',
+                'Accept-Encoding': 'identity',
+                'Referer': 'https://webshare.cz/',
+                'User-Agent': 'Webshare-Cinema-Filmflix/2.1',
+            },
+            method='POST'
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+                raw = response.read()
+        except urllib.error.HTTPError as exc:
+            raise WebshareError('Webshare API vrátilo HTTP %s.' % exc.code, exc.code)
+        except (TimeoutError, urllib.error.URLError) as exc:
+            raise WebshareError('Přímé spojení s Webshare selhalo: %s' % exc)
+        try:
+            root = ET.fromstring(raw)
+        except Exception:
+            raise WebshareError('Webshare vrátilo neplatnou XML odpověď.')
+        status = root.findtext('.//status') or ''
+        if status.strip().upper() != 'OK':
+            message = (root.findtext('.//message') or root.findtext('.//code') or '').strip()
+            raise WebshareError(message or 'Webshare odmítlo vytvoření streamovacího odkazu.')
+        return validate_stream_link(root.findtext('.//link'))
