@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
-from resources.lib.webshare_broker import WebshareBroker, WebshareError
+from resources.lib.webshare_broker import WebshareBroker, WebshareError, kodi_stream_url
 from resources.lib import device
 from resources.lib.supabase import Supabase, SupabaseError
 from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies
@@ -839,7 +839,7 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
             len(link), bool(parsed_link.query)), xbmc.LOGINFO)
 
         # Resolve the short-lived Webshare URL directly from this Kodi device.
-        item = xbmcgui.ListItem(path=link)
+        item = xbmcgui.ListItem(path=kodi_stream_url(link))
         # Webshare stream hosts may not answer HTTP HEAD consistently. Kodi's
         # automatic content lookup can therefore fail before playback starts.
         # Use the original Webshare filename to set MIME when possible and
