@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "tests/**"
       - "build_repo.py"
       - ".github/workflows/publish.yml"
 permissions:
