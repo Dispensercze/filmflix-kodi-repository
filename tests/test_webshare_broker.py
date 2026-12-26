@@ -97,7 +97,7 @@ class LocalWebsharePlaybackTest(unittest.TestCase):
         api.token = 'local-session'
 
         with patch('resources.lib.webshare.time.sleep'):
-            with self.assertRaisesRegex(WebshareError, r'\\[user_data\\]'):
+            with self.assertRaisesRegex(WebshareError, r'\[user_data\]'):
                 api.user_data()
 
         self.assertEqual(urlopen.call_count, 2)
