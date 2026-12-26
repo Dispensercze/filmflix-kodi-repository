@@ -248,3 +248,18 @@ class DirectWebshareResolutionTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PlaybackWiringTest(unittest.TestCase):
+    def test_playback_uses_the_verified_local_webshare_flow(self):
+        default_path = os.path.join(ADDON_ROOT, 'default.py')
+        with open(default_path, encoding='utf-8') as stream:
+            source = stream.read()
+        start = source.index('def webshare_local_playback():')
+        end = source.index('\ndef params():', start)
+        playback_helper = source[start:end]
+
+        self.assertIn('LocalWebshare(', playback_helper)
+        self.assertIn('api.login()', playback_helper)
+        self.assertIn('api.user_data()', playback_helper)
+        self.assertNotIn('api = webshare()', playback_helper)
