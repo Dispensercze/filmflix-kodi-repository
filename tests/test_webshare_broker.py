@@ -66,7 +66,7 @@ class DirectWebshareResolutionTest(unittest.TestCase):
         params = urllib.parse.parse_qs(request.data.decode('utf-8'))
         self.assertEqual(params['ident'], ['file-ident'])
         self.assertEqual(params['wst'], ['session-token-for-test'])
-        self.assertNotIn('download_type', params)
+        self.assertEqual(params['download_type'], ['video_stream'])
         self.assertEqual(params['force_https'], ['1'])
         self.assertEqual(request.get_header('Referer'), 'https://webshare.cz/')
 
