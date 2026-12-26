@@ -8,7 +8,7 @@ Oficiální aktualizační zdroj doplňku **Filmflix 2.2.0** pro Kodi 21.3 Omega
 - **Ručně spravované seriály:** zobrazují pouze uložené epizody a odkazy. Pokud se nepodaří ověřit katalogový záznam, doplněk nespustí široké vyhledávání, které by mohlo přimíchat cizí soubory.
 - **Automatické vyhledávání seriálů:** omezeno na jednu stránku výsledků pro název a originální název; soubory musí splnit přísnější shodu názvu.
 - **Výběr kvality:** zachovává volbu kvality a limit pěti souborů v jedné kvalitě.
-- **Webshare:** delší časový limit a samostatná diagnostika přihlášení a ověření relace.
+- **Webshare:** časový limit API zvýšený na 45 sekund a samostatná diagnostika přihlášení a ověření relace.
 
 Katalog filmů a seriálů používá sdílená metadata; přehrávání zůstává osobní přes Webshare.
 
