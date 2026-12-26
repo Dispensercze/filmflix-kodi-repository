@@ -98,7 +98,7 @@ def quality_label(filename):
 
 
 def manual_series_files(title, episodes, audio_filter=None, poster=None):
-    """Build entries only from admin-saved links; extract missing IDs from their URLs."""
+    """Build entries only from admin-saved links; extract missing IDs from URLs and require explicit language when filtering."""
     files = []
     quality_tokens = {
         '4k uhd': '4K', 'uhd': '4K', '2160p': '4K',
