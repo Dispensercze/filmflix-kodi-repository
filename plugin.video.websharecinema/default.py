@@ -2,6 +2,7 @@
 import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare_broker import WebshareBroker, WebshareError, kodi_stream_url
+from resources.lib.webshare import Webshare as LocalWebshare
 from resources.lib import device
 from resources.lib.supabase import Supabase, SupabaseError
 from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies, manual_series_files
@@ -59,13 +60,43 @@ def webshare(force_login=False):
 
 
 def webshare_local_playback():
-    """Use the saved broker session and resolve the short-lived link on this Kodi device."""
-    api = webshare()
-    if api:
-        xbmc.log(
-            'Filmflix playback: saved Webshare session ready; resolving stream from Kodi device',
-            xbmc.LOGINFO
+    """Authenticate and resolve playback directly through Webshare from this Kodi device.
+
+    Keep the broker for catalogue/search operations. Playback deliberately uses
+    the established local Webshare API flow: its own login token, user_data
+    verification and file_download link request. The broker video_stream token
+    flow returned URLs that Webshare rejected with error=UNKNOWN/403.
+    """
+    username = ADDON.getSetting('webshare_username').strip()
+    password = ADDON.getSetting('webshare_password')
+    # Preserve credentials saved by older Filmflix releases.
+    if not username:
+        username = ADDON.getSetting('username').strip()
+        if username:
+            ADDON.setSetting('webshare_username', username)
+    if not password:
+        password = ADDON.getSetting('password')
+        if password:
+            ADDON.setSetting('webshare_password', password)
+    if not username or not password:
+        xbmcgui.Dialog().ok(
+            'Filmflix',
+            'Pro přehrávání zadej uživatelské jméno a heslo Webshare v Nastavení doplňku.'
         )
+        ADDON.openSettings()
+        return None
+
+    api = LocalWebshare(
+        username, password, keep=True,
+        force_https=ADDON.getSettingBool('force_https')
+    )
+    api.login()
+    profile = api.user_data()
+    vip = (profile.findtext('vip') or 'unknown').strip()
+    xbmc.log(
+        'Filmflix playback: local Webshare session verified; VIP=%s' % vip,
+        xbmc.LOGINFO
+    )
     return api
 
 
