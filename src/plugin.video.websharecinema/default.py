@@ -2,7 +2,6 @@
 import sys, os, json, urllib.parse, re, unicodedata, datetime
 import xbmc, xbmcaddon, xbmcgui, xbmcplugin, xbmcvfs
 from resources.lib.webshare_broker import WebshareBroker, WebshareError, kodi_stream_url
-from resources.lib.webshare import Webshare as LocalWebshare
 from resources.lib import device
 from resources.lib.supabase import Supabase, SupabaseError
 from resources.lib.catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies, manual_series_files
@@ -28,51 +27,34 @@ def cloud(required=True):
     return api
 
 def webshare(force_login=False):
-    username = ADDON.getSetting('webshare_username').strip()
-    password = ADDON.getSetting('webshare_password')
-    if not username or not password:
-        xbmcgui.Dialog().ok('Filmflix', 'Nejprve zadej uživatelské jméno a heslo Webshare v Nastavení doplňku.')
-        ADDON.openSettings()
-        return None
-    api = WebshareBroker(device.get_device_key(), force_https=ADDON.getSettingBool('force_https'))
+    """Use the secure Filmflix device session; connect only when no saved token exists."""
+    api = WebshareBroker(
+        device.get_device_key(),
+        force_https=ADDON.getSettingBool('force_https')
+    )
     status = api.status()
-    # A saved device token can remain present even after the Webshare account
-    # credentials have changed or the token belongs to an older session.
-    # Refresh the session immediately before playback so file_link is resolved
-    # with the credentials currently stored in this Kodi installation.
     if force_login or not status.get('connected'):
+        username = ADDON.getSetting('webshare_username').strip()
+        password = ADDON.getSetting('webshare_password')
+        if not username or not password:
+            xbmcgui.Dialog().ok(
+                'Filmflix',
+                'Webshare není připojené. Zadej uživatelské jméno a heslo v Nastavení doplňku.'
+            )
+            ADDON.openSettings()
+            return None
         api.connect(username, password)
     return api
 
 
 def webshare_local_playback():
-    """Create the playback session directly from this Kodi device's network."""
-    username = ADDON.getSetting('webshare_username').strip()
-    password = ADDON.getSetting('webshare_password')
-    if not username or not password:
-        xbmcgui.Dialog().ok('Filmflix', 'Nejprve zadej uživatelské jméno a heslo Webshare v Nastavení doplňku.')
-        ADDON.openSettings()
-        return None
-
-    api = LocalWebshare(
-        username, password, keep=True,
-        force_https=ADDON.getSettingBool('force_https')
-    )
-    xbmc.log('Filmflix playback: starting local Webshare authentication', xbmc.LOGINFO)
-    try:
-        api.login()
-    except Exception as exc:
-        raise WebshareError('Webshare přihlášení selhalo: %s' % exc)
-    xbmc.log('Filmflix playback: Webshare login completed; checking account status', xbmc.LOGINFO)
-    try:
-        profile = api.user_data()
-    except Exception as exc:
-        raise WebshareError('Ověření Webshare relace selhalo: %s' % exc)
-    vip = (profile.findtext('vip') or 'unknown').strip()
-    xbmc.log(
-        'Filmflix playback: local Webshare session verified; VIP=%s' % vip,
-        xbmc.LOGINFO
-    )
+    """Use the saved broker session and resolve the short-lived link on this Kodi device."""
+    api = webshare()
+    if api:
+        xbmc.log(
+            'Filmflix playback: saved Webshare session ready; resolving stream from Kodi device',
+            xbmc.LOGINFO
+        )
     return api
 
 

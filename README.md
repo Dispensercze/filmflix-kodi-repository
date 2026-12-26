@@ -1,8 +1,12 @@
 # Filmflix Kodi Repository
 
-Oficiální aktualizační zdroj doplňku **Filmflix 2.2.0** pro Kodi 21.3 Omega.
+Oficiální aktualizační zdroj doplňku **Filmflix 2.2.1** pro Kodi 21.3 Omega.
 
-## Aktuální vydání: 2.2.0
+## Aktuální vydání: 2.2.1
+
+- **Nastavení Kodi:** převedeno do aktuálního XML formátu, aby se zobrazila všechna pole a zachovaly stejné identifikátory uložených hodnot.
+- **Přehrávání:** používá uloženou zabezpečenou relaci zařízení; pokud relace existuje, není nutné znovu přihlašovat Webshare. Krátkodobý odkaz se nadále získává přímo ze zařízení Kodi.
+- **Zpětná kompatibilita:** stávající katalogové funkce, ručně spravované epizody a limit pěti souborů zůstávají zachovány.
 
 - **Novinky:** pouze tituly s datem vydání v posledních třech kalendářních měsících.
 - **Ručně spravované seriály:** zobrazují pouze uložené epizody a odkazy. Pokud se nepodaří ověřit katalogový záznam, doplněk nespustí široké vyhledávání, které by mohlo přimíchat cizí soubory.
@@ -21,7 +25,7 @@ Repozitář a samotný doplněk jsou oddělené balíčky. Aktualizační metada
 ## Identifikace
 
 - ID doplňku: `plugin.video.websharecinema`
-- Aktuální verze Filmflix: `2.2.0`
+- Aktuální verze Filmflix: `2.2.1`
 - ID repozitáře: `repository.filmflix`
 - Verze repozitáře: `1.0.4`
 
