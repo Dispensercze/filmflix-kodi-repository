@@ -22,11 +22,11 @@ class CatalogHelpersTest(unittest.TestCase):
         result = recommended_movies(items)
         self.assertEqual([x['title'] for x in result], ['Top rated', 'Threshold'])
 
-    def test_recent_release_cutoff_six_calendar_months(self):
-        self.assertEqual(recent_release_cutoff(datetime.date(2026, 12, 15), 6),
-                         datetime.date(2026, 6, 15))
-        self.assertEqual(recent_release_cutoff(datetime.date(2026, 8, 31), 6),
-                         datetime.date(2026, 2, 28))
+    def test_recent_release_cutoff_three_calendar_months(self):
+        self.assertEqual(recent_release_cutoff(datetime.date(2026, 12, 15), 3),
+                         datetime.date(2026, 9, 15))
+        self.assertEqual(recent_release_cutoff(datetime.date(2026, 12, 31), 3),
+                         datetime.date(2026, 9, 30))
 
     def test_sxxexx(self):
         self.assertEqual(parse_episode_file('Example.Show.S01E03.Title.1080p.mkv')[:2], (1, 3))

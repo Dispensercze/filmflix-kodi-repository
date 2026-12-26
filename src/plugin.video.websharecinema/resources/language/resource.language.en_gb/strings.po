@@ -53,3 +53,7 @@ msgstr "Force HTTPS"
 msgctxt "#30022"
 msgid "Results per page"
 msgstr "Results per page"
+
+msgctxt "#30023"
+msgid "Language filter"
+msgstr "Language filter"

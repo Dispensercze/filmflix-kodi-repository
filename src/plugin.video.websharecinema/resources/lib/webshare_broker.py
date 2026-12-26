@@ -107,6 +107,17 @@ class WebshareBroker:
             raise WebshareError(result['error'])
         return result
 
+    def ensure_connected(self, username='', password='', force_login=False):
+        """Reuse the saved device token; authenticate only when no token exists."""
+        status = self.status()
+        if force_login or not status.get('connected'):
+            if not username or not password:
+                raise WebshareError(
+                    'Webshare není připojené a chybí přihlašovací údaje.'
+                )
+            self.connect(username, password)
+        return True
+
     def connect(self, username, password):
         return self._request({'action': 'connect', 'username': username, 'password': password})
 
