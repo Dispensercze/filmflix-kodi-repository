@@ -58,8 +58,16 @@ def webshare_local_playback():
         username, password, keep=True,
         force_https=ADDON.getSettingBool('force_https')
     )
-    api.login()
-    profile = api.user_data()
+    xbmc.log('Filmflix playback: starting local Webshare authentication', xbmc.LOGINFO)
+    try:
+        api.login()
+    except Exception as exc:
+        raise WebshareError('Webshare přihlášení selhalo: %s' % exc)
+    xbmc.log('Filmflix playback: Webshare login completed; checking account status', xbmc.LOGINFO)
+    try:
+        profile = api.user_data()
+    except Exception as exc:
+        raise WebshareError('Ověření Webshare relace selhalo: %s' % exc)
     vip = (profile.findtext('vip') or 'unknown').strip()
     xbmc.log(
         'Filmflix playback: local Webshare session verified; VIP=%s' % vip,
@@ -233,9 +241,9 @@ def show_catalog(media_type=None, search=None, audio_filter=None, genre=None, ye
         if year:
             items = [x for x in items if (x.get('release_date') or '')[:4] == str(year)]
         if news:
-            # Rolling six calendar months based on the actual release date.
+            # Rolling three calendar months based on the actual release date.
             today = datetime.date.today()
-            cutoff = recent_release_cutoff(today, months=6)
+            cutoff = recent_release_cutoff(today, months=3)
             recent = []
             for entry in items:
                 try:
@@ -587,58 +595,69 @@ def series_cache_path(tmdb_id, title):
 
 def series_seasons(title, original_title='', tmdb_id='', audio_filter=''):
     try:
-        # A manually curated episode list is authoritative. Do not mix it with
-        # broad Webshare title searches, which can return unrelated files.
+        # Resolve the exact catalogue row first. If this lookup fails, do not
+        # fall through to a broad Webshare search that can mix unrelated files.
+        catalog_item = None
         if tmdb_id:
             try:
-                catalog_rows = Supabase().catalog('tv', 5000)
-                catalog_item = next(
-                    (row for row in catalog_rows
-                     if str(row.get('tmdb_id')) == str(tmdb_id)
-                     and row.get('media_type') == 'tv'),
-                    None
+                catalog_item = Supabase().catalog_title(tmdb_id, 'tv')
+            except Exception as lookup_error:
+                xbmc.log('Filmflix series catalogue lookup failed: %s' % lookup_error,
+                         xbmc.LOGERROR)
+                xbmcgui.Dialog().ok(
+                    'Filmflix',
+                    'Nepodařilo se ověřit záznam seriálu ve společném katalogu. '
+                    'Vyhledávání souborů bylo zastaveno, aby se nezobrazily cizí epizody.'
                 )
-                metadata = (catalog_item or {}).get('metadata') or {}
-                manual_episodes = metadata.get('custom_webshare_episodes')
-                if isinstance(manual_episodes, list) and manual_episodes:
-                    poster = (catalog_item or {}).get('poster_path') or 'DefaultVideo.png'
-                    manual_files = manual_series_files(
-                        title, manual_episodes, audio_filter, poster
+                return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+            if not catalog_item:
+                xbmcgui.Dialog().ok(
+                    'Filmflix',
+                    'Seriál nebyl nalezen ve společném katalogu. '
+                    'Vyhledávání ve Webshare bylo zastaveno, aby se nepřiřadily nesouvisející soubory.'
+                )
+                return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+            metadata = catalog_item.get('metadata') or {}
+            manual_episodes = metadata.get('custom_webshare_episodes')
+            # Presence of this field means the episode list is curated, even
+            # when empty. Never replace a curated list with broad title search.
+            if isinstance(manual_episodes, list):
+                poster = catalog_item.get('poster_path') or 'DefaultVideo.png'
+                manual_files = manual_series_files(title, manual_episodes, audio_filter, poster)
+                if not manual_files:
+                    xbmcgui.Dialog().ok(
+                        'Filmflix',
+                        'Tento seriál má ručně spravovaný seznam epizod, '
+                        'ale žádný z uložených odkazů neodpovídá zvolenému jazyku.'
                     )
-                    if not manual_files:
-                        xbmcgui.Dialog().ok(
-                            'Filmflix',
-                            'Tento seriál má ručně zadané epizody, ale žádný z jejich odkazů neodpovídá zvolenému jazyku.'
-                        )
-                        return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-                    cache = {
-                        'tmdb_id': str(tmdb_id),
-                        'title': title,
-                        'original_title': original_title,
-                        'fetched_at': datetime.datetime.now().timestamp(),
-                        'manual': True,
-                        'files': manual_files
-                    }
-                    with open(series_cache_path(tmdb_id, title), 'w', encoding='utf-8') as stream:
-                        json.dump(cache, stream, ensure_ascii=False)
-                    seasons = sorted(set(int(x['_episode'][0]) for x in manual_files))
-                    for season in seasons:
-                        count = len(set(
-                            int(x['_episode'][1]) for x in manual_files
-                            if int(x['_episode'][0]) == season
-                        ))
-                        label = 'Speciály' if season == 0 else 'Řada %02d' % season
-                        folder('%s  (%d epizod)' % (label, count), 'season',
-                               season=season, title=title,
-                               original_title=original_title, tmdb_id=tmdb_id,
-                               audio=audio_filter or '')
-                    xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
-                    return
-            except Exception as manual_error:
-                xbmc.log('Filmflix manual episode catalogue lookup failed: %s' % manual_error,
-                         xbmc.LOGWARNING)
+                    return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
+                cache = {
+                    'tmdb_id': str(tmdb_id), 'title': title,
+                    'original_title': original_title,
+                    'fetched_at': datetime.datetime.now().timestamp(),
+                    'manual': True, 'files': manual_files
+                }
+                with open(series_cache_path(tmdb_id, title), 'w', encoding='utf-8') as stream:
+                    json.dump(cache, stream, ensure_ascii=False)
+                seasons = sorted(set(int(x['_episode'][0]) for x in manual_files))
+                for season in seasons:
+                    count = len(set(int(x['_episode'][1]) for x in manual_files
+                                    if int(x['_episode'][0]) == season))
+                    label = 'Speciály' if season == 0 else 'Řada %02d' % season
+                    folder('%s  (%d epizod)' % (label, count), 'season',
+                           season=season, title=title, original_title=original_title,
+                           tmdb_id=tmdb_id, audio=audio_filter or '')
+                xbmc.log(
+                    'Filmflix manual series catalogue: tmdb_id=%s episodes=%d files=%d' %
+                    (tmdb_id, len(set(tuple(x['_episode'][:2]) for x in manual_files)),
+                     len(manual_files)), xbmc.LOGINFO
+                )
+                xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
+                return
 
-        # Only titles without a manual episode list use live Webshare search.
+        # Automatic discovery is reserved for catalogue entries without a
+        # curated episode list. Search one bounded page per title and require
+        # a strong title match before accepting an episode.
         api = webshare()
         if not api:
             return xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
@@ -647,29 +666,29 @@ def series_seasons(title, original_title='', tmdb_id='', audio_filter=''):
             candidate = (candidate or '').strip()
             if candidate and candidate.casefold() not in [x.casefold() for x in candidates]:
                 candidates.append(candidate)
-        found = {}
-        # Search several Webshare pages so a popular show is not limited to
-        # only the newest 30 matching files.
+        found, searched = {}, 0
         for candidate in candidates:
-            for offset in (0, 100, 200):
-                results = api.search(candidate, offset, 100, 'recent')
-                if not results:
-                    break
-                for item in results:
-                    ident = item.get('ident')
-                    parsed = parse_episode_file(item.get('name', ''))
-                    if not ident or not parsed:
-                        continue
-                    if title_match_score(item.get('name', ''), candidate) < 70:
-                        continue
-                    if audio_filter and audio_filter not in audio_language_info(item.get('name', '')).get('languages', []):
-                        continue
-                    item['_episode'] = list(parsed)
-                    found[ident] = item
-                if len(results) < 100:
-                    break
+            results = api.search(candidate, 0, 100, 'recent')
+            searched += len(results)
+            for item in results:
+                ident = item.get('ident')
+                parsed = parse_episode_file(item.get('name', ''))
+                if not ident or not parsed:
+                    continue
+                score = title_match_score(item.get('name', ''), candidate)
+                if score < 90:
+                    continue
+                if audio_filter and audio_filter not in audio_language_info(item.get('name', '')).get('languages', []):
+                    continue
+                item['_episode'] = list(parsed)
+                item['_score'] = score
+                found[ident] = item
+        xbmc.log(
+            'Filmflix automatic series search: tmdb_id=%s candidates=%d searched=%d accepted=%d' %
+            (tmdb_id or 'none', len(candidates), searched, len(found)), xbmc.LOGINFO
+        )
         if not found:
-            xbmcgui.Dialog().ok('Filmflix', 'Nenašel jsem epizody s označením S01E03, 1x03 nebo podobným. Zkus ruční vyhledávání ve Webshare.')
+            xbmcgui.Dialog().ok('Filmflix', 'Nenašel jsem přesně odpovídající epizody. Zkus ruční vyhledávání ve Webshare.')
             return xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
         cache = {'tmdb_id': str(tmdb_id), 'title': title, 'original_title': original_title,
                  'fetched_at': datetime.datetime.now().timestamp(),
@@ -682,8 +701,8 @@ def series_seasons(title, original_title='', tmdb_id='', audio_filter=''):
                             if int(x['_episode'][0]) == season))
             label = 'Speciály' if season == 0 else 'Řada %02d' % season
             folder('%s  (%d epizod)' % (label, count), 'season',
-                   season=season, title=title, original_title=original_title, tmdb_id=tmdb_id,
-                   audio=audio_filter or '')
+                   season=season, title=title, original_title=original_title,
+                   tmdb_id=tmdb_id, audio=audio_filter or '')
         xbmcplugin.endOfDirectory(HANDLE, succeeded=True)
     except Exception as exc:
         xbmcgui.Dialog().ok('Filmflix', 'Seriál: %s' % exc)

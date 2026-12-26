@@ -70,6 +70,22 @@ class Supabase:
                 break
         return rows[:requested]
 
+    def catalog_title(self, tmdb_id, media_type='tv'):
+        """Fetch one exact catalogue row, including manually curated metadata."""
+        try:
+            numeric_id = int(tmdb_id)
+        except (TypeError, ValueError):
+            raise SupabaseError('Neplatné TMDB ID seriálu.')
+        media_type = str(media_type or 'tv').strip().lower()
+        if media_type not in ('movie', 'tv'):
+            raise SupabaseError('Neplatný typ katalogového záznamu.')
+        query = ('?select=*&tmdb_id=eq.%d&media_type=eq.%s&limit=1' %
+                 (numeric_id, urllib.parse.quote(media_type, safe='')))
+        rows = self._request('/rest/v1/catalog_titles' + query)
+        if not isinstance(rows, list):
+            raise SupabaseError('Katalog vrátil neočekávanou odpověď.')
+        return rows[0] if rows else None
+
     def sync_tmdb(self, query, media_type):
         return self._request('/functions/v1/catalog-sync', 'POST', {'action': 'search', 'query': query, 'media_type': media_type})
 

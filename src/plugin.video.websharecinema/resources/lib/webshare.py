@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from .md5crypt import md5crypt
 
 API = 'https://webshare.cz/api/'
-API_TIMEOUT_SECONDS = 30
+API_TIMEOUT_SECONDS = 45
 API_MAX_ATTEMPTS = 2
 
 
@@ -46,7 +46,7 @@ class Webshare:
             'Accept': 'text/xml; charset=UTF-8',
             'Accept-Encoding': 'identity',
             'Referer': 'https://webshare.cz/',
-            'User-Agent': 'Webshare-Cinema-Filmflix/2.1.10'
+            'User-Agent': 'Webshare-Cinema-Filmflix/2.2.0'
         }
         raw = None
         for attempt in range(1, API_MAX_ATTEMPTS + 1):
