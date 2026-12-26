@@ -2,14 +2,34 @@
 import json
 import urllib.request
 import urllib.error
+import urllib.parse
 import time
 
 BROKER_URL = 'https://hqnetgsadbtljrzkchnk.supabase.co/functions/v1/webshare-broker'
+
 
 class WebshareError(Exception):
     def __init__(self, message, status=None):
         super().__init__(message)
         self.status = status
+
+
+def validate_stream_link(value):
+    """Return a clean HTTPS stream URL; URL schemes are case-insensitive."""
+    if not isinstance(value, str):
+        raise WebshareError('Filmflix server nevrátil streamovací odkaz.')
+    link = value.strip()
+    if not link:
+        raise WebshareError('Filmflix server nevrátil streamovací odkaz.')
+    try:
+        parsed = urllib.parse.urlsplit(link)
+        hostname = parsed.hostname
+    except (TypeError, ValueError):
+        raise WebshareError('Filmflix server vrátil neplatný streamovací odkaz.')
+    if parsed.scheme.lower() != 'https' or not hostname:
+        raise WebshareError('Filmflix server vrátil neplatný HTTPS streamovací odkaz.')
+    return link
+
 
 class WebshareBroker:
     def __init__(self, device_key, force_https=True):
@@ -34,7 +54,9 @@ class WebshareBroker:
             except urllib.error.HTTPError as exc:
                 detail = ''
                 try:
-                    detail = json.loads(exc.read().decode('utf-8')).get('error', '')
+                    error_data = json.loads(exc.read().decode('utf-8'))
+                    if isinstance(error_data, dict):
+                        detail = error_data.get('error', '')
                 except Exception:
                     pass
                 if exc.code in (502, 503, 504) and 'Webshare HTTP 403' not in detail and attempt < 2:
@@ -50,6 +72,8 @@ class WebshareBroker:
             result = json.loads(raw)
         except Exception:
             raise WebshareError('Filmflix server vrátil neplatnou odpověď.')
+        if not isinstance(result, dict):
+            raise WebshareError('Filmflix server vrátil neočekávaný formát odpovědi.')
         if result.get('error'):
             raise WebshareError(result['error'])
         return result
@@ -66,11 +90,5 @@ class WebshareBroker:
         return result.get('results', [])
 
     def file_link(self, ident):
-        # Resolve through the signed Filmflix proxy. The server generates the
-        # Webshare link and fetches the media with the same UUID and headers,
-        # preserving them across Webshare redirects.
         result = self._request({'action': 'file_link', 'ident': ident})
-        link = result.get('link', '')
-        if not link.startswith('https://'):
-            raise WebshareError('Filmflix server nevrátil platný streamovací odkaz.')
-        return link
+        return validate_stream_link(result.get('link'))
