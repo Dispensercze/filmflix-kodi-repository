@@ -85,8 +85,7 @@ class CatalogHelpersTest(unittest.TestCase):
     def test_manual_series_files_support_legacy_single_link(self):
         episodes = [{
             'season_number': 2, 'episode_number': 3, 'name': 'Návrat',
-            'webshare_url': 'https://webshare.cz/#/file/XYZ987/name',
-            'webshare_ident': 'XYZ987'
+            'webshare_url': 'https://webshare.cz/#/file/XYZ987/name'
         }]
         files = manual_series_files('Seriál', episodes, 'cz')
         self.assertEqual(len(files), 1)
