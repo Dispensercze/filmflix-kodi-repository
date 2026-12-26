@@ -113,6 +113,7 @@ class WebshareBroker:
         payload = urllib.parse.urlencode({
             'ident': ident.strip(),
             'wst': token,
+            'download_type': 'video_stream',
             'force_https': '1' if self.force_https else '0',
         }).encode('utf-8')
         req = urllib.request.Request(
@@ -123,7 +124,7 @@ class WebshareBroker:
                 'Accept': 'text/xml; charset=UTF-8',
                 'Accept-Encoding': 'identity',
                 'Referer': 'https://webshare.cz/',
-                'User-Agent': 'Webshare-Cinema-Filmflix/2.1.1',
+                'User-Agent': 'Webshare-Cinema-Filmflix/2.1.3',
             },
             method='POST'
         )
