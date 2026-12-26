@@ -8,7 +8,7 @@ LIB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
     'src', 'plugin.video.websharecinema', 'resources', 'lib'))
 sys.path.insert(0, LIB)
 
-from webshare_broker import WebshareBroker, validate_stream_link, WebshareError
+from webshare_broker import WebshareBroker, validate_stream_link, kodi_stream_url, WebshareError
 
 
 class FakeResponse:
@@ -62,6 +62,30 @@ class StreamLinkValidationTest(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(WebshareError):
                     validate_stream_link(value)
+
+
+class KodiStreamHeaderTest(unittest.TestCase):
+    def test_adds_browser_user_agent_and_webshare_referer_to_wsfiles_url(self):
+        raw = 'https://vip.19.dl.wsfiles.cz/path/movie.mkv?sig=abc&expires=123'
+        result = kodi_stream_url(raw)
+        url, options = result.split('|', 1)
+        self.assertEqual(url, raw)
+        headers = urllib.parse.parse_qs(options)
+        self.assertIn('Mozilla/5.0', headers['User-Agent'][0])
+        self.assertEqual(headers['Referer'], ['https://webshare.cz/'])
+
+    def test_rewrites_free_host_before_attaching_headers(self):
+        result = kodi_stream_url('https://free.4.dl.wsfiles.cz/movie.mkv?sig=x')
+        url, options = result.split('|', 1)
+        self.assertTrue(url.startswith('https://vip.4.dl.wsfiles.cz/'))
+        self.assertEqual(
+            urllib.parse.parse_qs(options)['Referer'],
+            ['https://webshare.cz/']
+        )
+
+    def test_does_not_add_webshare_headers_to_unrelated_hosts(self):
+        raw = 'https://cdn.example.com/movie.mkv?sig=x'
+        self.assertEqual(kodi_stream_url(raw), raw)
 
 
 class DirectWebshareResolutionTest(unittest.TestCase):
