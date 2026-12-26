@@ -5,6 +5,7 @@ import urllib.error
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
+import uuid
 
 BROKER_URL = 'https://hqnetgsadbtljrzkchnk.supabase.co/functions/v1/webshare-broker'
 
@@ -67,6 +68,10 @@ class WebshareBroker:
             'offset': int(offset), 'limit': int(limit)})
         return result.get('results', [])
 
+    def device_uuid(self):
+        # Derive a stable RFC 4122 UUID from this Kodi installation's private device key.
+        return str(uuid.UUID(hex=self.device_key[:32]))
+
     def file_link(self, ident):
         # Webshare binds generated stream URLs to the public IP that requests
         # /api/file_link/. Generate the URL on Kodi itself, not on Supabase,
@@ -76,10 +81,14 @@ class WebshareBroker:
         if not token:
             raise WebshareError('Filmflix server neposkytl Webshare relaci zařízení.')
 
+        webshare_uuid = self.device_uuid()
         form = urllib.parse.urlencode({
             'ident': ident,
             'wst': token,
             'download_type': 'video_stream',
+            'device_uuid': webshare_uuid,
+            'device_vendor': 'Filmflix',
+            'device_model': 'Kodi',
             'force_https': '1' if self.force_https else '0'
         }).encode('utf-8')
         req = urllib.request.Request(
@@ -90,7 +99,8 @@ class WebshareBroker:
                 'Accept': 'text/xml; charset=UTF-8',
                 'Accept-Encoding': 'identity',
                 'Referer': 'https://webshare.cz/',
-                'User-Agent': 'Webshare-Cinema-Filmflix/2.0.6'
+                'User-Agent': 'Webshare-Cinema-Filmflix/2.0.7',
+                'X-UUID': webshare_uuid
             },
             method='POST'
         )
