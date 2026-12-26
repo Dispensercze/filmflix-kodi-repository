@@ -14,7 +14,7 @@ from webshare_broker import WebshareBroker, validate_stream_link, kodi_stream_ur
 ADDON_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
     'src', 'plugin.video.websharecinema'))
 sys.path.insert(0, ADDON_ROOT)
-from resources.lib.webshare import Webshare as LocalWebshare
+from resources.lib.webshare import Webshare as LocalWebshare, WebshareError as LocalWebshareError
 
 
 class FakeResponse:
@@ -97,7 +97,7 @@ class LocalWebsharePlaybackTest(unittest.TestCase):
         api.token = 'local-session'
 
         with patch('resources.lib.webshare.time.sleep'):
-            with self.assertRaisesRegex(WebshareError, r'\[user_data\]'):
+            with self.assertRaisesRegex(LocalWebshareError, r'\[user_data\]'):
                 api.user_data()
 
         self.assertEqual(urlopen.call_count, 2)
