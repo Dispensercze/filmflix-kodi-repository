@@ -836,7 +836,8 @@ def play(ident, name, tmdb_id='', media_type='movie', season='', episode='', cat
         # Supply browser-like request headers on the actual media GET (not only API call).
         stream_headers = urllib.parse.urlencode({
             'User-Agent': 'Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
-            'Referer': 'https://webshare.cz/'
+            'Referer': 'https://webshare.cz/',
+            'X-UUID': api.device_uuid()
         })
         kodi_stream_url = link + '|' + stream_headers
         item = xbmcgui.ListItem(path=kodi_stream_url)
