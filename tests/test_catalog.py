@@ -7,7 +7,7 @@ LIB = os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
     'src', 'plugin.video.websharecinema', 'resources', 'lib'))
 sys.path.insert(0, LIB)
 
-from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies
+from catalog import parse_episode_file, quality_label, canonical_genre, genres_from_entry, audio_languages_from_filename, recent_release_cutoff, recommended_movies, manual_series_files
 
 
 class CatalogHelpersTest(unittest.TestCase):
@@ -53,6 +53,45 @@ class CatalogHelpersTest(unittest.TestCase):
 
     def test_genre_json_array(self):
         self.assertEqual(genres_from_entry({'genres': ['Akční', 'Drama']}), ['Akční', 'Drama'])
+
+    def test_manual_series_files_keep_only_curated_episodes_and_variants(self):
+        episodes = [
+            {
+                'season_number': 1, 'episode_number': 1, 'name': 'Pilot',
+                'sources': [
+                    {'webshare_ident': 'ABC123', 'quality': '1080p Full HD',
+                     'language': 'CZ/SK'},
+                    {'webshare_ident': 'DEF456', 'quality': '4K UHD',
+                     'language': 'CZ/SK'},
+                ]
+            },
+            {
+                'season_number': 1, 'episode_number': 2, 'name': 'Druhá epizoda',
+                'sources': [
+                    {'webshare_url': 'https://webshare.cz/#/file/GHI789/name',
+                     'quality': '1080p Full HD', 'language': 'Čeština'},
+                ]
+            },
+        ]
+        files = manual_series_files('Testovací seriál', episodes, 'cz', '/poster.jpg')
+        self.assertEqual(len(files), 3)
+        self.assertEqual({x['ident'] for x in files}, {'ABC123', 'DEF456', 'GHI789'})
+        self.assertEqual({tuple(x['_episode'][:2]) for x in files}, {(1, 1), (1, 2)})
+        self.assertTrue(all(x['_manual'] for x in files))
+        self.assertEqual(quality_label(next(x['name'] for x in files if x['ident'] == 'DEF456')),
+                         '4K UHD')
+        self.assertEqual(len(manual_series_files('Testovací seriál', episodes, 'en')), 0)
+
+    def test_manual_series_files_support_legacy_single_link(self):
+        episodes = [{
+            'season_number': 2, 'episode_number': 3, 'name': 'Návrat',
+            'webshare_url': 'https://webshare.cz/#/file/XYZ987/name',
+            'webshare_ident': 'XYZ987'
+        }]
+        files = manual_series_files('Seriál', episodes, 'cz')
+        self.assertEqual(len(files), 1)
+        self.assertEqual(files[0]['ident'], 'XYZ987')
+        self.assertEqual(files[0]['_episode'][:2], [2, 3])
 
     def test_audio_language_and_subtitles_are_distinguished(self):
         self.assertEqual(audio_languages_from_filename('Movie.CZ.EN.1080p.mkv'), ['cz', 'en'])
