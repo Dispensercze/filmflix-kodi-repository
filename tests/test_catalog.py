@@ -87,7 +87,7 @@ class CatalogHelpersTest(unittest.TestCase):
             'season_number': 2, 'episode_number': 3, 'name': 'Návrat',
             'webshare_url': 'https://webshare.cz/#/file/XYZ987/name'
         }]
-        files = manual_series_files('Seriál', episodes, 'cz')
+        files = manual_series_files('Seriál', episodes)
         self.assertEqual(len(files), 1)
         self.assertEqual(files[0]['ident'], 'XYZ987')
         self.assertEqual(files[0]['_episode'][:2], [2, 3])
