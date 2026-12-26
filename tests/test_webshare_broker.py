@@ -103,6 +103,37 @@ class LocalWebsharePlaybackTest(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 2)
 
 
+class BrokerSessionReuseTest(unittest.TestCase):
+    def setUp(self):
+        self.broker = WebshareBroker('a' * 64, force_https=True)
+
+    def test_reuses_saved_session_without_requiring_credentials(self):
+        self.broker.status = lambda: {'connected': True}
+        self.broker.connect = lambda username, password: self.fail(
+            'connect must not run when a saved session exists'
+        )
+        self.assertTrue(self.broker.ensure_connected('', ''))
+
+    def test_connects_when_no_saved_session_exists(self):
+        calls = []
+        self.broker.status = lambda: {'connected': False}
+        self.broker.connect = lambda username, password: calls.append((username, password))
+        self.assertTrue(self.broker.ensure_connected('user@example.com', 'secret'))
+        self.assertEqual(calls, [('user@example.com', 'secret')])
+
+    def test_missing_credentials_are_reported_only_when_session_is_missing(self):
+        self.broker.status = lambda: {'connected': False}
+        with self.assertRaisesRegex(WebshareError, 'chybí přihlašovací údaje'):
+            self.broker.ensure_connected('', '')
+
+    def test_force_login_refreshes_an_existing_session(self):
+        calls = []
+        self.broker.status = lambda: {'connected': True}
+        self.broker.connect = lambda username, password: calls.append((username, password))
+        self.assertTrue(self.broker.ensure_connected('user@example.com', 'secret', force_login=True))
+        self.assertEqual(calls, [('user@example.com', 'secret')])
+
+
 class StreamLinkValidationTest(unittest.TestCase):
     def test_accepts_standard_https_url(self):
         self.assertEqual(validate_stream_link('https://cdn.example/video.mkv'),

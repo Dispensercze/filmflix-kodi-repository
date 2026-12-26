@@ -32,10 +32,11 @@ def webshare(force_login=False):
         device.get_device_key(),
         force_https=ADDON.getSettingBool('force_https')
     )
-    status = api.status()
-    if force_login or not status.get('connected'):
-        username = ADDON.getSetting('webshare_username').strip()
-        password = ADDON.getSetting('webshare_password')
+    username = ADDON.getSetting('webshare_username').strip()
+    password = ADDON.getSetting('webshare_password')
+    try:
+        api.ensure_connected(username, password, force_login=force_login)
+    except WebshareError as exc:
         if not username or not password:
             xbmcgui.Dialog().ok(
                 'Filmflix',
@@ -43,7 +44,7 @@ def webshare(force_login=False):
             )
             ADDON.openSettings()
             return None
-        api.connect(username, password)
+        raise
     return api
 
 
