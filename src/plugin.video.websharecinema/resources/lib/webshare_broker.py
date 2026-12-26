@@ -127,7 +127,7 @@ class WebshareBroker:
         return token.strip()
 
     def file_link(self, ident):
-        """Resolve the stream on the Kodi device, not on the Filmflix server.
+        """Resolve a direct file link on the Kodi device, not on the Filmflix server.
 
         Webshare can bind a short-lived file_link URL to the IP that requested
         it. Calling file_link from Supabase and then playing it on the Kodi
@@ -141,7 +141,7 @@ class WebshareBroker:
         payload = urllib.parse.urlencode({
             'ident': ident.strip(),
             'wst': token,
-            'download_type': 'video_stream',
+            'download_type': 'file_download',
             'force_https': '1' if self.force_https else '0',
         }).encode('utf-8')
         req = urllib.request.Request(
